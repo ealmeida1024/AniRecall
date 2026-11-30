@@ -8,7 +8,9 @@ AniRecall is an unofficial, open-source companion for anime libraries. Rediscove
 
 A new installation opens with an empty workspace. In **Accounts**, type your own public AniList username to import a library. You can also connect your account on desktop to see its private titles and synchronize changes. AniRecall keeps separate workspaces for each verified account.
 
-**Rating Review** is in **More**. It shows unrated entries from every imported status, including completed, watching, planning, paused, dropped and rewatching. Give a score from 1 to 10, skip a title, or go back using **Previous title**. Scores and skips survive restart. A dedicated rating sync preview lists your draft scores. Confirming it checks the active account and updates only scores on still-unrated entries. Changing a score on a provider is a separate operation from adding a title.
+Discovery and **Rating Review** share the same menus for anime and manga. Choose a library when opening a mode, or switch with **Library type** on the mode's toolbar. The app keeps each library's reviews, ratings, and synchronization queue separate. Under **Discovery filters → Genre priority**, select genres in your preferred order to move matching titles up while keeping other genres available.
+
+**Rating Review** is in **More**. It shows unrated entries from every imported status, including completed, current, planning, paused, dropped and repeating. Give a score from 1 to 10, skip a title, or go back using **Previous title**. Scores and skips survive restart. A dedicated rating sync preview lists your draft scores. Confirming it checks the active account and updates only scores on still-unrated entries. Changing a score on a provider is a separate operation from adding a title.
 
 ### Desktop account setup
 
