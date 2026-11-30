@@ -100,6 +100,10 @@ import {
   type Status,
 } from "./core";
 import { useTaste } from "./useTaste";
+import "@fontsource-variable/source-sans-3/wght.css";
+import "@fontsource-variable/bitter/wght.css";
+import "@fontsource-variable/bitter/wght-italic.css";
+import "@fontsource/barlow-condensed/latin-700.css";
 import "./style.css";
 import "./manga.css";
 import "./window-review.css";
@@ -2167,6 +2171,7 @@ function App() {
                 page === "sync" ||
                 page === "stats") && (
                 <select
+                  className="library-switch"
                   aria-label="Library type"
                   value={kind}
                   disabled={!!busy}
@@ -3457,22 +3462,29 @@ function App() {
             rewound.mode === page &&
             feature(rewound.media)}
           {chooseMediaFor && (
-            <Modal onClose={() => setChooseMediaFor(undefined)}>
-              <h2>Choose a library</h2>
-              <p>
-                Open {nav.find(([key]) => key === chooseMediaFor)?.[1]} for
-                anime or manga.
-              </p>
-              <div className="actions">
-                <button
-                  onClick={() => selectMediaKind("ANIME", chooseMediaFor)}
-                >
-                  Anime
+            <Modal
+              onClose={() => setChooseMediaFor(undefined)}
+              className="library-dialog"
+              labelledBy="library-dialog-title"
+              hideCancel
+            >
+              <h2 id="library-dialog-title">Choose a library</h2>
+              <p>{nav.find(([key]) => key === chooseMediaFor)?.[1]}</p>
+              <div className="library-panels">
+                <button type="button" className="library-panel"
+                  onClick={() => selectMediaKind("ANIME", chooseMediaFor)}>
+                  <span className="library-panel-art library-film" aria-hidden="true">
+                    <img src="/brand/library-namakura.jpg" alt="" />
+                    <img src="/brand/library-urashima.jpg" alt="" />
+                  </span>
+                  <span className="library-panel-label">Anime</span>
                 </button>
-                <button
-                  onClick={() => selectMediaKind("MANGA", chooseMediaFor)}
-                >
-                  Manga
+                <button type="button" className="library-panel"
+                  onClick={() => selectMediaKind("MANGA", chooseMediaFor)}>
+                  <span className="library-panel-art library-print" aria-hidden="true">
+                    <img src="/brand/library-manga.jpg" alt="" />
+                  </span>
+                  <span className="library-panel-label">Manga</span>
                 </button>
               </div>
             </Modal>
@@ -3748,20 +3760,37 @@ function FittedTitle({ text }: { text: string }) {
 function Modal({
   children,
   onClose,
+  className = "",
+  labelledBy,
+  hideCancel = false,
 }: {
   children: React.ReactNode;
   onClose: () => void;
+  className?: string;
+  labelledBy?: string;
+  hideCancel?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog className="panel" ref={ref} onCancel={onClose}>
+    <dialog
+      className={`panel ${className}`}
+      ref={ref}
+      onCancel={onClose}
+      aria-labelledby={labelledBy}
+      onClick={(event) => {
+        if (!hideCancel || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+      }}
+    >
       {children}
-      <button type="button" onClick={onClose}>
+      {!hideCancel && <button type="button" onClick={onClose}>
         Cancel
-      </button>
+      </button>}
     </dialog>
   );
 }

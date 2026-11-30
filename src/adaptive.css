@@ -202,7 +202,7 @@ body {
     margin: 0;
   }
 
-  .manga-shell .header-tools button {
+  .manga-shell .header-tools :is(button, .library-switch) {
     font-size: 0.75rem;
     padding: 5px 8px;
     min-height: 34px;
@@ -336,9 +336,7 @@ body {
 
 .startup-card h1 {
   margin: 5px 0;
-  font:
-    italic 800 1.9rem/1.1 Georgia,
-    serif;
+  font: italic 800 1.9rem/1.1 var(--serif);
 }
 
 .startup-card p {

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: "Segoe UI", sans-serif;
+  font-family: var(--sans);
   color: #242524;
   background: #f2ede3;
   color-scheme: light;
@@ -13,7 +13,9 @@
   --brand: #a5321d;
   --accent: #e97557;
   --rail: #202725;
-  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Source Sans 3 Variable", system-ui, sans-serif;
+  --serif: "Bitter Variable", Georgia, serif;
+  --display: "Barlow Condensed", var(--sans);
 }
 body {
   margin: 0;
