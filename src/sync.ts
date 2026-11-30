@@ -30,9 +30,11 @@ export function reviewWrite(review: Review) {
           : review.decision === "dropped"
             ? "DROPPED"
             : review.status;
+  const total =
+    (media.type === "MANGA" ? media.chapters : media.episodes) ?? null;
   const progress =
     review.decision === "watched"
-      ? (media.episodes ?? undefined)
+      ? (total ?? undefined)
       : review.decision === "watching"
         ? (review.progress ?? 0)
         : review.decision === "planning" || review.decision === "dropped"
@@ -42,20 +44,21 @@ export function reviewWrite(review: Review) {
     review.decision === "watching" &&
     (!Number.isSafeInteger(progress) ||
       progress! < 0 ||
-      (media.episodes !== null && progress! > media.episodes))
+      (total !== null && progress! > total))
   ) {
-    throw new Error("A watching entry needs valid episode progress.");
+    throw new Error("A watching entry needs valid progress.");
   }
   if (
     !status ||
     (review.decision === "partial" &&
       (!["CURRENT", "DROPPED", "PAUSED"].includes(status) ||
         !Number.isSafeInteger(progress) ||
-        progress! < 1 ||
-        (media.episodes !== null && progress! > media.episodes)))
+        progress! < 1))
   ) {
-    throw new Error("A partial entry needs a valid status and episode count.");
+    throw new Error("A partial entry needs a valid status and progress.");
   }
+  if (review.decision === "partial" && total !== null && progress! > total)
+    throw new Error(`Progress exceeds the ${media.type === "MANGA" ? "chapter" : "episode"} count.`);
   return { status, progress };
 }
 

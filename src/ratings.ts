@@ -24,7 +24,13 @@ export async function applyRating(
   )
     throw new Error("Only unrated entries can receive a score from 1 to 10.");
   if (account.provider === "mal") {
-    await rateMal(account, entry.id, score);
+    await rateMal(
+      account,
+      entry.id,
+      score,
+      undefined,
+      entry.media?.type === "MANGA" ? "MANGA" : "ANIME",
+    );
     return;
   }
 
@@ -33,7 +39,7 @@ export async function applyRating(
     Viewer?: { id: number };
     MediaList?: { id: number; score: number };
   }>(
-    "query($user:Int!,$media:Int!){Viewer{id} MediaList(userId:$user,mediaId:$media,type:ANIME){id score(format:POINT_100)}}",
+    `query($user:Int!,$media:Int!){Viewer{id} MediaList(userId:$user,mediaId:$media,type:${entry.media?.type === "MANGA" ? "MANGA" : "ANIME"}){id score(format:POINT_100)}}`,
     { user: account.id, media: entry.mediaId },
     true,
   );

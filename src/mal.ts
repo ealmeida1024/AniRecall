@@ -9,6 +9,7 @@ import {
   type Media,
   type Review,
   type Snapshot,
+  type MediaKind,
   type Status,
 } from "./core";
 
@@ -16,6 +17,9 @@ type ListStatus = Record<string, unknown> & {
   status: string;
   score?: number;
   num_episodes_watched?: number;
+  num_chapters_read?: number;
+  num_volumes_read?: number;
+  is_rereading?: boolean;
   is_rewatching?: boolean;
 };
 type MalNode = {
@@ -25,6 +29,8 @@ type MalNode = {
   main_picture?: { medium?: string; large?: string };
   synopsis?: string;
   num_episodes?: number;
+  num_chapters?: number;
+  num_volumes?: number;
   media_type?: string;
   status?: string;
   start_date?: string;
@@ -34,7 +40,21 @@ type MalNode = {
 };
 type Page<T> = { data: T[]; paging?: { next?: string } };
 type MalOperation =
-  "viewer" | "list" | "entry" | "add" | "remove" | "rate" | "search" | "detail";
+  | "viewer"
+  | "list"
+  | "entry"
+  | "add"
+  | "remove"
+  | "rate"
+  | "search"
+  | "detail"
+  | "manga_list"
+  | "manga_entry"
+  | "manga_rate"
+  | "manga_add"
+  | "manga_remove"
+  | "manga_search"
+  | "manga_detail";
 type Options = {
   id?: number;
   offset?: number;
@@ -57,10 +77,12 @@ export const malLogin = (clientId: string) =>
 
 const statusByMal: Record<string, Status> = {
   watching: "CURRENT",
+  reading: "CURRENT",
   completed: "COMPLETED",
   on_hold: "PAUSED",
   dropped: "DROPPED",
   plan_to_watch: "PLANNING",
+  plan_to_read: "PLANNING",
 };
 const formatByMal: Record<string, string> = {
   tv: "TV",
@@ -75,13 +97,16 @@ const releaseByMal: Record<string, string> = {
   finished_airing: "FINISHED",
   currently_airing: "RELEASING",
   not_yet_aired: "NOT_YET_RELEASED",
+  finished: "FINISHED",
+  currently_publishing: "RELEASING",
+  not_yet_published: "NOT_YET_RELEASED",
 };
-export function malMedia(node: MalNode): Media {
+export function malMedia(node: MalNode, kind: MediaKind = "ANIME"): Media {
   const [year, month, day] = (node.start_date ?? "").split("-").map(Number);
   return {
     id: -node.id,
     idMal: node.id,
-    type: "ANIME",
+    type: kind,
     title: {
       romaji: node.title,
       english: node.alternative_titles?.en,
@@ -90,7 +115,16 @@ export function malMedia(node: MalNode): Media {
     synonyms: node.alternative_titles?.synonyms,
     description: node.synopsis,
     status: releaseByMal[node.status ?? ""] ?? "UNKNOWN",
-    format: formatByMal[node.media_type ?? ""] ?? "OTHER",
+    format:
+      kind === "MANGA"
+        ? (node.media_type ?? "manga").toUpperCase()
+        : (formatByMal[node.media_type ?? ""] ?? "OTHER"),
+    ...(kind === "MANGA"
+      ? {
+          chapters: node.num_chapters || null,
+          volumes: node.num_volumes || null,
+        }
+      : {}),
     episodes: node.num_episodes || null,
     seasonYear: node.start_season?.year || year || null,
     season: node.start_season?.season?.toUpperCase() ?? null,
@@ -120,13 +154,14 @@ export async function importMal(
   request = native,
   map = animeByMalIds,
   cache?: Snapshot,
+  kind: MediaKind = "ANIME",
 ): Promise<Snapshot> {
   await assertMalViewer(account, request);
   const found = new Map<number, { node: MalNode; list_status: ListStatus }>();
   for (let offset = 0; ;) {
     const page = await request<
       Page<{ node: MalNode; list_status: ListStatus }>
-    >(account, "list", { offset });
+    >(account, kind === "MANGA" ? "manga_list" : "list", { offset });
     if (!Array.isArray(page.data))
       throw new Error("Incomplete MyAnimeList response.");
     let advanced = false;
@@ -152,26 +187,32 @@ export async function importMal(
   const missing = [...found.keys()].filter(
     (id) => !mapped.has(id) && !cache?.entries[-id],
   );
-  for (const media of await map(missing))
+  const matches = kind === "ANIME"
+    ? await map(missing)
+    : await map(missing, undefined, kind);
+  for (const media of matches)
     if (media.idMal) mapped.set(media.idMal, media);
   const entries: Snapshot["entries"] = {};
   for (const { node, list_status: s } of found.values()) {
-    const media = mapped.get(node.id) ?? malMedia(node);
+    const media = mapped.get(node.id) ?? malMedia(node, kind);
     entries[media.id] = {
       media,
       mediaId: media.id,
       id: node.id,
       groups: [],
       providerData: s,
-      status: s.is_rewatching ? "REPEATING" : statusByMal[s.status],
+      status:
+        s.is_rewatching || s.is_rereading ? "REPEATING" : statusByMal[s.status],
       score: s.score ?? 0,
       score100: (s.score ?? 0) * 10,
-      progress: s.num_episodes_watched ?? 0,
+      progress: s.num_episodes_watched ?? s.num_chapters_read ?? 0,
+      ...(kind === "MANGA" ? { progressVolumes: s.num_volumes_read ?? 0 } : {}),
     };
   }
   return {
     id: account.id,
     provider: "mal",
+    ...(kind === "MANGA" ? { kind } : {}),
     malIds: Object.fromEntries([...found.keys()].map((id) => [id, true])),
     entries,
     at: Date.now(),
@@ -183,24 +224,33 @@ export async function lookupMal(
   text: string,
   page: number,
   request = native,
+  kind: MediaKind = "ANIME",
 ) {
   const match = text
     .trim()
     .match(
-      /^(?:https?:\/\/(?:www\.)?myanimelist\.net\/anime\/)?([1-9]\d*)(?:\/[^?#]*)?(?:[?#].*)?$/i,
+      /^(?:https?:\/\/(?:www\.)?myanimelist\.net\/(?:anime|manga)\/)?([1-9]\d*)(?:\/[^?#]*)?(?:[?#].*)?$/i,
     );
   if (match) {
-    const node = await request<MalNode>(account, "detail", {
-      id: Number(match[1]),
-    });
-    return { items: [malMedia(node)], next: false };
+    const node = await request<MalNode>(
+      account,
+      kind === "MANGA" ? "manga_detail" : "detail",
+      {
+        id: Number(match[1]),
+      },
+    );
+    return { items: [malMedia(node, kind)], next: false };
   }
-  const result = await request<Page<{ node: MalNode }>>(account, "search", {
-    search: text.trim(),
-    offset: (page - 1) * 20,
-  });
+  const result = await request<Page<{ node: MalNode }>>(
+    account,
+    kind === "MANGA" ? "manga_search" : "search",
+    {
+      search: text.trim(),
+      offset: (page - 1) * 20,
+    },
+  );
   return {
-    items: result.data.map((item) => malMedia(item.node)),
+    items: result.data.map((item) => malMedia(item.node, kind)),
     next: !!result.paging?.next,
   };
 }
@@ -211,6 +261,13 @@ const malSignature = (value: ListStatus) =>
     score: value.score ?? 0,
     num_episodes_watched: value.num_episodes_watched ?? 0,
     is_rewatching: value.is_rewatching ?? false,
+    ...(value.num_chapters_read !== undefined
+      ? {
+          num_chapters_read: value.num_chapters_read,
+          num_volumes_read: value.num_volumes_read ?? 0,
+          is_rereading: value.is_rereading ?? false,
+        }
+      : {}),
     updated_at: value.updated_at,
     comments: value.comments ?? "",
     start_date: value.start_date ?? null,
@@ -231,22 +288,33 @@ export async function addMal(
   const id = review.media.idMal;
   if (!id || !released(review.media) || !pending(review))
     throw new Error("This title has no verified MyAnimeList entry.");
+  const manga = review.media.type === "MANGA";
+  if ((snapshot.kind ?? "ANIME") !== (manga ? "MANGA" : "ANIME"))
+    throw new Error("MyAnimeList media type mismatch.");
   const target = Object.keys(statusByMal).find(
-    (label) => statusByMal[label] === status,
+    (label) =>
+      statusByMal[label] === status &&
+      !(
+        manga ? ["watching", "plan_to_watch"] : ["reading", "plan_to_read"]
+      ).includes(label),
   );
   if (!target) throw new Error("This MyAnimeList status cannot be added.");
   if (!verifiedViewer) await assertMalViewer(account, request);
   const remote = await request<{ my_list_status?: ListStatus }>(
     account,
-    "entry",
+    manga ? "manga_entry" : "entry",
     { id },
   );
   if (remote.my_list_status?.status) return;
-  const written = await request<ListStatus>(account, "add", {
-    id,
-    status: target,
-    progress,
-  });
+  const written = await request<ListStatus>(
+    account,
+    manga ? "manga_add" : "add",
+    {
+      id,
+      status: target,
+      progress,
+    },
+  );
   if (written.status !== target)
     throw new Error("MyAnimeList did not confirm the selected status.");
   return {
@@ -277,12 +345,17 @@ export async function removeMal(
   }
   await assertMalViewer(account, request);
   const id = item.entryId;
+  const manga = snapshot.kind === "MANGA";
   const { my_list_status: remote } = await request<{
     my_list_status?: ListStatus;
-  }>(account, "entry", { id });
+  }>(account, manga ? "manga_entry" : "entry", { id });
   if (!remote || malSignature(remote) !== item.signature)
     throw new Error("The MyAnimeList entry has changed.");
-  const result = await request<{ deleted: boolean }>(account, "remove", { id });
+  const result = await request<{ deleted: boolean }>(
+    account,
+    manga ? "manga_remove" : "remove",
+    { id },
+  );
   if (!result.deleted) throw new Error("MyAnimeList did not confirm removal.");
 }
 
@@ -291,11 +364,12 @@ export async function rateMal(
   id: number,
   score: number,
   request = native,
+  kind: MediaKind = "ANIME",
 ) {
   await assertMalViewer(account, request);
   const { my_list_status: current } = await request<{
     my_list_status?: ListStatus;
-  }>(account, "entry", { id });
+  }>(account, kind === "MANGA" ? "manga_entry" : "entry", { id });
   if (!current?.status || (current.score ?? 0) !== 0)
     throw new Error("The MyAnimeList entry changed before it could be rated.");
   const written = await request<ListStatus>(account, "rate", {

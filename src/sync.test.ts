@@ -57,6 +57,19 @@ it("never upserts a title already present when individually rechecked", async ()
   ).toBeUndefined();
   expect(request).toHaveBeenCalledTimes(2);
 });
+it("queues completed manga with its chapter count", async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce({ Viewer: { id: 42 } })
+    .mockResolvedValueOnce({ Media: { mediaListEntry: null } })
+    .mockResolvedValueOnce({ SaveMediaListEntry: { id: 8, mediaId: 7 } });
+  await syncAddition(
+    { ...snapshot, kind: "MANGA" },
+    { ...review, media: { ...media, type: "MANGA", episodes: null, chapters: 36 } },
+    request as Graph,
+  );
+  expect(request.mock.calls[2][1]).toEqual({ id: 7, status: "COMPLETED", progress: 36 });
+});
 it("rejects missing or excessive partial-episode progress", async () => {
   const request = vi.fn();
   await expect(

@@ -8,6 +8,7 @@ export const statuses = [
   "REPEATING",
 ] as const;
 export type Status = (typeof statuses)[number];
+export type MediaKind = "ANIME" | "MANGA";
 export type Media = {
   id: number;
   idMal?: number | null;
@@ -16,6 +17,8 @@ export type Media = {
   status: string;
   format: string;
   episodes: number | null;
+  chapters?: number | null;
+  volumes?: number | null;
   seasonYear: number | null;
   season: string | null;
   popularity: number;
@@ -61,6 +64,7 @@ export type Entry = {
   score: number;
   score100?: number;
   progress: number;
+  progressVolumes?: number;
   media: Media;
   groups: string[];
   providerData?: Record<string, unknown>;
@@ -72,9 +76,10 @@ export type Account = {
   name: string;
   credential?: string;
 };
-export const accountKey = (account: Account) =>
-  account.provider + ":" + account.id;
+export const accountKey = (account: Account, kind: MediaKind = "ANIME") =>
+  account.provider + ":" + account.id + (kind === "MANGA" ? ":manga" : "");
 export type Snapshot = {
+  kind?: MediaKind;
   provider?: Provider;
   malIds?: Record<number, true>;
   id: number;
@@ -126,6 +131,9 @@ export const discoveryFormats = {
   ONA: "ONAs",
   SPECIAL: "Specials",
   MUSIC: "Music videos",
+  MANGA: "Manga",
+  NOVEL: "Novels",
+  ONE_SHOT: "One-shots",
   OTHER: "Other or unknown",
 } as const;
 export type DiscoveryFormat = keyof typeof discoveryFormats;
@@ -175,6 +183,7 @@ export type Local = {
   account?: Account;
   reviewTrail?: ReviewStep[];
   ratings?: Rating[];
+  mediaKind?: MediaKind;
   snapshot?: Snapshot;
   reviews: Record<number, Review>;
   audit: Audit[];
@@ -184,6 +193,7 @@ export type Local = {
   daily?: boolean;
   audio?: boolean;
   hiddenFormats?: DiscoveryFormat[];
+  genrePriorities?: string[];
   hideRecaps?: boolean;
   blacklist?: Record<number, { media: Media; ids: number[] }>;
 };
@@ -263,7 +273,7 @@ export function rewindReviews(current: Local, index: number) {
 
 export const title = (m: Media) => m.title.english || m.title.romaji;
 export const released = (m: Media) =>
-  m.type === "ANIME" &&
+  (m.type === "ANIME" || m.type === "MANGA") &&
   ["FINISHED", "RELEASING"].includes(m.status) &&
   !m.isAdult;
 export function matchesRelease(media: Media, year?: number, season?: string) {
@@ -393,7 +403,7 @@ export function blacklistedIds(
     for (const edge of media.relations?.edges ?? []) {
       if (
         !franchiseRelations.has(edge.relationType) ||
-        edge.node.type !== "ANIME"
+        edge.node.type !== media.type
       )
         continue;
       link(media.id, edge.node.id);
@@ -446,12 +456,12 @@ function buildContinuity(known: Media[]) {
     adjacent.add(to);
   }
   for (const item of known) {
-    if (item.type !== "ANIME") continue;
+    if (item.type !== "ANIME" && item.type !== "MANGA") continue;
     for (const { node, relationType } of [
       ...(item.relations?.edges ?? []),
       ...(item.relationHints?.edges ?? []),
     ]) {
-      if (node.type !== "ANIME") continue;
+      if (node.type !== item.type) continue;
       const chain = relationType === "SEQUEL" || relationType === "PREQUEL";
       const follows = [
         "SEQUEL",
@@ -506,6 +516,23 @@ export function continuity(
   }
   return { before, hidden, key };
 }
+export function prioritizeGenres<T extends { media: Media }>(
+  items: T[],
+  genres: readonly string[] = [],
+): T[] {
+  if (!genres.length) return items;
+  const positions = new Map(genres.map((genre, index) => [genre, index]));
+  const buckets = Array.from({ length: genres.length + 1 }, () => [] as T[]);
+  for (const item of items) {
+    const position = item.media.genres.reduce(
+      (best, genre) => Math.min(best, positions.get(genre) ?? genres.length),
+      genres.length,
+    );
+    buckets[position].push(item);
+  }
+  return buckets.flat();
+}
+
 export function prioritizeContinuity<T extends { media: Media }>(
   items: T[],
   graph: ReturnType<typeof continuity>,
@@ -546,6 +573,7 @@ export function candidates(
   function add(media: Media, entry?: Entry, kind = "") {
     if (
       !released(media) ||
+      media.type !== (snapshot.kind ?? "ANIME") ||
       blocked.has(media.id) ||
       listed(snapshot, media) ||
       reviews[media.id] ||
@@ -574,7 +602,8 @@ export function candidates(
         id: 0,
         status: "COMPLETED",
         score: 0,
-        progress: r.media.episodes ?? 0,
+        progress:
+          (r.media.type === "MANGA" ? r.media.chapters : r.media.episodes) ?? 0,
         media: r.media,
         groups: [],
       };

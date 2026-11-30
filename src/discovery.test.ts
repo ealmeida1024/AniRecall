@@ -1,6 +1,23 @@
 import { expect, it, vi } from "vitest";
 import { fetchDiscoveryBatch, lookupAnime, type Graph } from "./api";
-import { type Media } from "./core";
+import { prioritizeContinuity, prioritizeGenres, type Media } from "./core";
+
+it("keeps every genre available and preserves continuity across priority groups", () => {
+  const items = [
+    { media: { id: 1, genres: ["Comedy"] } as Media },
+    { media: { id: 2, genres: ["Romance"] } as Media },
+    { media: { id: 3, genres: ["Fantasy", "Romance"] } as Media },
+    { media: { id: 4, genres: ["Fantasy"] } as Media },
+    { media: { id: 5, genres: [] } as Media },
+  ];
+  const ranked = prioritizeGenres(items, ["Fantasy", "Romance"]);
+  expect(ranked.map(({ media }) => media.id)).toEqual([3, 4, 2, 1, 5]);
+  expect(prioritizeContinuity(ranked, {
+    before: new Map([[3, new Set([1])]]),
+    hidden: new Set(),
+    key: (media) => media.id,
+  }).map(({ media }) => media.id)).toEqual([1, 3, 4, 2, 5]);
+});
 
 it("looks past empty pages and stops at the first eligible page", async () => {
   const ignored = { id: 1 } as Media,

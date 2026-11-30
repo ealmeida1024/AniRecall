@@ -3,6 +3,7 @@ import {
   type Account,
   statuses,
   type Snapshot,
+  type MediaKind,
   type Entry,
   type Media,
   type Status,
@@ -91,12 +92,12 @@ function requestGraph<T>(
   tail = job.catch(() => undefined);
   return job;
 }
-const lite = `id idMal type status(version:2) format episodes seasonYear season popularity isAdult title{romaji english native} genres startDate{year month day} coverImage{large extraLarge} bannerImage description(asHtml:false)`;
+const lite = `id idMal type status(version:2) format episodes chapters volumes seasonYear season popularity isAdult title{romaji english native} genres startDate{year month day} coverImage{large extraLarge} bannerImage description(asHtml:false)`;
 const interests =
   "tags{name isMediaSpoiler isGeneralSpoiler} studios{nodes{name}}";
 const media = `${lite} ${interests} synonyms`;
 const hints =
-  "relationHints:relations{edges{relationType(version:2) node{id idMal type seasonYear startDate{year} title{romaji english} status(version:2) format episodes isAdult genres coverImage{large extraLarge}}}}";
+  "relationHints:relations{edges{relationType(version:2) node{id idMal type seasonYear startDate{year} title{romaji english} status(version:2) format episodes chapters volumes isAdult genres coverImage{large extraLarge}}}}";
 const related = `relations{edges{relationType(version:2) node{${lite} ${interests} ${hints}}}}`;
 const entry =
   "id mediaId status score score100:score(format:POINT_100) progress repeat priority private hiddenFromStatusLists customLists advancedScores notes startedAt{year month day} completedAt{year month day} updatedAt createdAt";
@@ -107,6 +108,7 @@ export async function importList(
   },
   request: Graph = graph,
   username = "",
+  kind: MediaKind = "ANIME",
 ): Promise<Snapshot> {
   if (!username.trim()) throw new Error("Enter an AniList username.");
   type Collection = {
@@ -117,14 +119,15 @@ export async function importList(
       entries: Omit<Entry, "groups">[];
     }[];
   };
-  const selection = `hasNextChunk lists{name isCustomList entries{${entry} media{${media} ${related}}}}`;
+  const manga = kind === "MANGA";
+  const selection = `hasNextChunk lists{name isCustomList entries{${entry} ${manga ? "progressVolumes" : ""} media{${media} ${related}}}}`;
   const first = await request<{
     User: { id: number };
     Viewer?: { id: number };
     MediaListCollection: Collection;
   }>(
     `query($name:String!){User(name:$name){id} ${auth ? "Viewer{id}" : ""}
-      MediaListCollection(userName:$name,type:ANIME,chunk:1,perChunk:500){${selection}}}`,
+      MediaListCollection(userName:$name,type:${kind},chunk:1,perChunk:500){${selection}}}`,
     { name: username },
     auth,
   );
@@ -138,7 +141,7 @@ export async function importList(
       chunk === 1
         ? first
         : await request<{ MediaListCollection: Collection }>(
-            `query($id:Int!,$chunk:Int!){MediaListCollection(userId:$id,type:ANIME,chunk:$chunk,perChunk:500){${selection}}}`,
+            `query($id:Int!,$chunk:Int!){MediaListCollection(userId:$id,type:${kind},chunk:$chunk,perChunk:500){${selection}}}`,
             { id, chunk },
             auth,
           );
@@ -161,7 +164,13 @@ export async function importList(
       }
     progress(Object.keys(entries).length);
     if (!c.hasNextChunk)
-      return { id, entries, at: Date.now(), provider: "anilist" };
+      return {
+        id,
+        entries,
+        at: Date.now(),
+        provider: "anilist",
+        ...(kind === "MANGA" ? { kind } : {}),
+      };
     if (
       chunk >= 100 ||
       !currentChunk.size ||
@@ -184,7 +193,11 @@ export async function aniListViewer(
   return Viewer;
 }
 
-export async function animeByMalIds(ids: number[], request = graph) {
+export async function animeByMalIds(
+  ids: number[],
+  request = graph,
+  kind: MediaKind = "ANIME",
+) {
   const mapped: Media[] = [];
   for (let offset = 0; offset < ids.length; offset += 200) {
     const batch = ids.slice(offset, offset + 200);
@@ -192,7 +205,7 @@ export async function animeByMalIds(ids: number[], request = graph) {
       .filter((_, index) => index % 50 === 0)
       .map(
         (_, index) =>
-          `m${index}:Page(page:1,perPage:50){media(type:ANIME,idMal_in:[${batch.slice(index * 50, index * 50 + 50).join(",")}]){${media} ${related}}}`,
+          `m${index}:Page(page:1,perPage:50){media(type:${kind},idMal_in:[${batch.slice(index * 50, index * 50 + 50).join(",")}]){${media} ${related}}}`,
       )
       .join(" ");
     const data = await request<Record<string, { media: Media[] }>>(
@@ -236,6 +249,7 @@ export async function switchLocal(
 }
 
 export type Browse = {
+  kind?: MediaKind;
   year?: number;
   season?: string;
   genre?: string;
@@ -248,6 +262,7 @@ export type Browse = {
   popular?: boolean;
 };
 export async function browse({
+  kind = "ANIME",
   page,
   year,
   season,
@@ -286,7 +301,7 @@ export async function browse({
   const d = await graph<{
     Page: { pageInfo: { hasNextPage: boolean }; media: Media[] };
   }>(
-    `query($page:Int!,$year:Int,$from:FuzzyDateInt,$before:FuzzyDateInt,$season:MediaSeason,$genre:String,$format:MediaFormat,$formats:[MediaFormat],$excludeIds:[Int],$pop:Int,$sort:[MediaSort]){Page(page:$page,perPage:40){pageInfo{hasNextPage} media(type:ANIME,id_not_in:$excludeIds,isAdult:false,status_in:[FINISHED,RELEASING],seasonYear:$year,startDate_greater:$from,startDate_lesser:$before,season:$season,genre:$genre,format:$format,format_in:$formats,popularity_lesser:$pop,sort:$sort){${media} ${related}}}}`,
+    `query($page:Int!,$year:Int,$from:FuzzyDateInt,$before:FuzzyDateInt,$season:MediaSeason,$genre:String,$format:MediaFormat,$formats:[MediaFormat],$excludeIds:[Int],$pop:Int,$sort:[MediaSort]){Page(page:$page,perPage:40){pageInfo{hasNextPage} media(type:${kind},id_not_in:$excludeIds,isAdult:false,status_in:[FINISHED,RELEASING],seasonYear:$year,startDate_greater:$from,startDate_lesser:$before,season:$season,genre:$genre,format:$format,format_in:$formats,popularity_lesser:$pop,sort:$sort){${media} ${related}}}}`,
     {
       page,
       year: season ? year : undefined,
@@ -303,16 +318,23 @@ export async function browse({
   );
   return { items: d.Page.media, next: d.Page.pageInfo.hasNextPage };
 }
-export async function lookupAnime(text: string, page: number, request = graph) {
+export async function lookupAnime(
+  text: string,
+  page: number,
+  request = graph,
+  kind: MediaKind = "ANIME",
+) {
   const query = text.trim();
-  const idText = query.match(
-    /^(?:https?:\/\/(?:www\.)?anilist\.co\/anime\/)?([1-9]\d*)(?:\/[^?#]*)?(?:[?#].*)?$/i,
-  )?.[1];
+  const idText =
+    query.match(/^[1-9]\d*$/)?.[0] ??
+    query.match(
+      /^https?:\/\/(?:www\.)?anilist\.co\/(anime|manga)\/([1-9]\d*)(?:[/?#].*)?$/i,
+    )?.[2];
   const id = idText ? Number(idText) : undefined;
   const d = await request<{
     Page: { pageInfo: { hasNextPage: boolean }; media: Media[] };
   }>(
-    `query($page:Int!,$id:Int,$search:String){Page(page:$page,perPage:20){pageInfo{hasNextPage} media(type:ANIME,id:$id,search:$search){${media} ${related}}}}`,
+    `query($page:Int!,$id:Int,$search:String){Page(page:$page,perPage:20){pageInfo{hasNextPage} media(type:${kind},id:$id,search:$search){${media} ${related}}}}`,
     { page, id, search: id === undefined ? query : undefined },
   );
   return { items: d.Page.media, next: d.Page.pageInfo.hasNextPage };

@@ -78,6 +78,7 @@ import {
   listed,
   type Account,
   type Snapshot,
+  type MediaKind,
   type ReviewStep,
   rank,
   relationName,
@@ -88,6 +89,7 @@ import {
   matchesRelease,
   preferredSeasons,
   mixTasteSeasons,
+  prioritizeGenres,
   windowPresets,
   windowPresetSize,
   type WindowPreset,
@@ -211,14 +213,32 @@ const statusName: Record<Status, string> = {
   PAUSED: "Paused",
   REPEATING: "Rewatching",
 };
-const formatKeys = Object.keys(discoveryFormats) as DiscoveryFormat[];
+const mangaFormats: DiscoveryFormat[] = ["MANGA", "NOVEL", "ONE_SHOT", "OTHER"];
+const animeFormats = (
+  Object.keys(discoveryFormats) as DiscoveryFormat[]
+).filter((format) => format === "OTHER" || !mangaFormats.includes(format));
 const allFormats: DiscoveryFormat[] = [];
-const tvOnly = formatKeys.filter((key) => key !== "TV");
+const tvOnly = animeFormats.filter((key) => key !== "TV");
 const noRecaps = new Set<number>();
 const ep = (n: number | null) => n ?? "—";
 
 function App() {
   const [local, setLocal] = useState<Local>(fresh);
+  const kind = local.mediaKind ?? "ANIME";
+  const manga = kind === "MANGA";
+  const mediaNoun = manga ? "manga" : "anime";
+  const progressUnit = manga ? "chapters" : "episodes";
+  const statusLabel = (status: Status) =>
+    manga
+      ? ((
+          {
+            CURRENT: "Reading",
+            PLANNING: "Plan to Read",
+            REPEATING: "Rereading",
+          } as Partial<Record<Status, string>>
+        )[status] ?? statusName[status])
+      : statusName[status];
+  const formatKeys = manga ? mangaFormats : animeFormats;
   const state = useRef(local);
   const reducedMotion = useReducedMotion();
   const animate = local.motion && !reducedMotion;
@@ -317,6 +337,7 @@ function App() {
   const [tastePin, setTastePin] = useState<number>();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ratingConfirm, setRatingConfirm] = useState(false);
+  const [chooseMediaFor, setChooseMediaFor] = useState<Page>();
   const [rewound, setRewound] = useState<{ mode: Page; media: Media }>();
   const [blacklistTarget, setBlacklistTarget] = useState<Media>();
   const [confirm, setConfirm] = useState<"sync" | "reset" | number>();
@@ -347,11 +368,19 @@ function App() {
     setCount(0);
     const active = state.current.account;
     if (!active) return;
-    const snapshot = await loadAccountSnapshot(active, auth);
+    const snapshot = await loadAccountSnapshot(
+      active,
+      auth,
+      state.current.mediaKind,
+    );
     await update({ ...state.current, snapshot });
     setReady(true);
   }
-  async function loadAccountSnapshot(active: Account, auth: boolean) {
+  async function loadAccountSnapshot(
+    active: Account,
+    auth: boolean,
+    kind: MediaKind = state.current.mediaKind ?? "ANIME",
+  ) {
     const result =
       active.provider === "mal"
         ? await importMal(
@@ -359,13 +388,18 @@ function App() {
             setCount,
             undefined,
             undefined,
-            state.current.snapshot,
+            state.current.snapshot?.kind === kind ||
+              (!state.current.snapshot?.kind && kind === "ANIME")
+              ? state.current.snapshot
+              : undefined,
+            kind,
           )
         : await importList(
             auth,
             setCount,
             auth ? credentialGraph(active.credential) : undefined,
             active.name,
+            kind,
           );
     if (result.id !== active.id || result.provider !== active.provider)
       throw new Error("The imported list belongs to a different account.");
@@ -378,12 +412,14 @@ function App() {
   ) {
     const current = state.current;
     const next = await switchLocal(
-      current.account ? accountKey(current.account) : undefined,
-      accountKey(active),
+      current.account
+        ? accountKey(current.account, current.mediaKind)
+        : undefined,
+      accountKey(active, current.mediaKind),
       current,
       active,
     );
-    await update({ ...next, snapshot });
+    await update({ ...next, snapshot, mediaKind: current.mediaKind });
     setAniListCredential(
       linked && active.provider === "anilist" ? active.credential : undefined,
     );
@@ -395,7 +431,13 @@ function App() {
     await task("Importing public AniList profile", async () => {
       const name = publicName.trim();
       if (!name) return;
-      const snapshot = await importList(false, setCount, undefined, name);
+      const snapshot = await importList(
+        false,
+        setCount,
+        undefined,
+        name,
+        state.current.mediaKind,
+      );
       await activateAccount(
         { provider: "anilist", id: snapshot.id, name },
         snapshot,
@@ -421,7 +463,7 @@ function App() {
           token: null,
         });
       await switchLocal(
-        accountKey(current.account),
+        accountKey(current.account, current.mediaKind),
         "signed-out",
         current,
         current.account,
@@ -504,8 +546,10 @@ function App() {
     [known, local.reviews, snapshot],
   );
   const hiddenFormats = local.hiddenFormats ?? allFormats;
-  const { releaseYear, releaseSeason } = local;
-  const hideRecaps = local.hideRecaps ?? true;
+  const genrePriorities = local.genrePriorities;
+  const { releaseYear } = local;
+  const releaseSeason = manga ? undefined : local.releaseSeason;
+  const hideRecaps = !manga && (local.hideRecaps ?? true);
   const recaps = useMemo(
     () => (hideRecaps ? recapIds(known) : noRecaps),
     [hideRecaps, known],
@@ -543,8 +587,8 @@ function App() {
     ],
   );
   const ordered = useMemo(
-    () => prioritizeContinuity(available, sequence),
-    [available, sequence],
+    () => prioritizeContinuity(prioritizeGenres(available, genrePriorities), sequence),
+    [available, genrePriorities, sequence],
   );
   const { matches: tasteResults, pending: tastePending } = useTaste(
     page === "taste",
@@ -609,15 +653,15 @@ function App() {
   const preferred = useMemo(() => {
     const preferredIds = new Set(taste.map((item) => item.candidate.media.id));
     return prioritizeContinuity(
-      mixTasteSeasons([
+      prioritizeGenres(mixTasteSeasons([
         ...taste,
         ...ordered
           .filter((c) => !preferredIds.has(c.media.id))
           .map((candidate) => ({ candidate, seasonAffinity: undefined })),
-      ]).map((item) => item.candidate),
+      ]).map((item) => item.candidate), genrePriorities),
       sequence,
     );
-  }, [taste, ordered, sequence]);
+  }, [taste, ordered, genrePriorities, sequence]);
   const pinned =
     visibleDuringPrefetch?.page === page
       ? (page === "taste" ? preferred : filtered).find(
@@ -666,7 +710,7 @@ function App() {
     setVisibleDuringPrefetch(undefined);
     setPrefetching(false);
   }
-  function go(next: Page) {
+  function go(next: Page, loadRecommendations = true) {
     setHistoryOpen(false);
     setRatingConfirm(false);
     invalidateRefill();
@@ -685,8 +729,53 @@ function App() {
     setRecs([]);
     setNumber(1);
     setMore(true);
-    if (next === "taste" && ready) void fetchRecommendations();
+    if (next === "taste" && ready && loadRecommendations)
+      void fetchRecommendations();
   }
+  function pickPage(next: Page) {
+    if (modes.includes(next) || next === "ratings") setChooseMediaFor(next);
+    else go(next);
+  }
+
+  function selectMediaKind(nextKind: MediaKind, destination: Page) {
+    setChooseMediaFor(undefined);
+    if (nextKind === kind) {
+      if (destination !== page) go(destination);
+      return;
+    }
+    void task(
+      "Opening " + (nextKind === "MANGA" ? "manga" : "anime") + " library",
+      async () => {
+        const current = state.current;
+        const active = current.account;
+        const next = active
+          ? await switchLocal(
+              accountKey(active, current.mediaKind),
+              accountKey(active, nextKind),
+              current,
+              active,
+            )
+          : { ...fresh };
+        setReady(false);
+        await update({
+          ...next,
+          mediaKind: nextKind,
+          theme: current.theme,
+          windowPreset: current.windowPreset,
+          motion: current.motion,
+        });
+        setLookupResults(undefined);
+        setDetailMedia(undefined);
+        setGenre("");
+        setFormat("");
+        setStudio("");
+        go(destination, false);
+        if (active && (active.provider !== "mal" || token))
+          await refresh(token);
+      },
+    );
+  }
+
   async function fetchRecommendations() {
     await task("Finding recommendations", async () => {
       const completed = entries
@@ -699,7 +788,9 @@ function App() {
         .slice(0, 2)
         .map((r) => r.media.id);
       const seeds = [...new Set([...recovered, ...completed])].slice(0, 5);
-      const results = await recommended(seeds);
+      const results = (await recommended(seeds.filter((id) => id > 0))).filter(
+        (entry) => entry.type === kind,
+      );
       await rememberBlacklistLinks(results);
       setCatalog((old) => [
         ...new Map([...old, ...results].map((m) => [m.id, m])).values(),
@@ -761,6 +852,7 @@ function App() {
           index,
           (pageNumber) =>
             browse({
+              kind,
               page: pageNumber,
               deep: page === "deep",
               ...filters,
@@ -844,6 +936,7 @@ function App() {
   );
   useEffect(() => {
     if (
+      manga ||
       page !== "taste" ||
       !ready ||
       busy ||
@@ -874,6 +967,7 @@ function App() {
       .filter((id) => id > 0)
       .slice(0, 5000);
     void browse({
+      kind,
       page: 1,
       year: selected.year,
       season: selected.season,
@@ -936,8 +1030,8 @@ function App() {
       const found =
         account?.provider === "mal" &&
         !/^https?:\/\/(?:www\.)?anilist\.co\//i.test(query.trim())
-          ? await lookupMal(account, query, page)
-          : await lookupAnime(query, page);
+          ? await lookupMal(account, query, page, undefined, kind)
+          : await lookupAnime(query, page, undefined, kind);
       await rememberBlacklistLinks(found.items);
       setLookupResults({ query, page, ...found });
       setLookupSelection(undefined);
@@ -959,7 +1053,7 @@ function App() {
     if (!released(media))
       return media.isAdult
         ? "Outside watched recovery"
-        : "Outside released anime recovery";
+        : "Outside released " + mediaNoun + " recovery";
     if (blocked.has(media.id)) return "Series blacklisted";
     if (sequence.hidden.has(sequence.key(media)))
       return "Earlier series marked Never watched";
@@ -1045,6 +1139,16 @@ function App() {
       setNumber(1);
       setMore(true);
       setCheckedPages(0);
+      setSelected([]);
+      setGridPage(0);
+      setClue(0);
+    });
+  }
+  function changeGenrePriorities(genrePriorities: string[]) {
+    return task("Saving genre priorities", async () => {
+      await update({ ...state.current, genrePriorities });
+      setTastePin(undefined);
+      setVisibleDuringPrefetch(undefined);
       setSelected([]);
       setGridPage(0);
       setClue(0);
@@ -1217,6 +1321,7 @@ function App() {
         confirm !== undefined ||
         blacklistTarget ||
         historyOpen ||
+        chooseMediaFor ||
         detailsOpen ||
         (e.target instanceof HTMLElement &&
           e.target.closest("input,select,textarea,[contenteditable],summary"))
@@ -1242,17 +1347,21 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   });
 
-  const ratings = local.ratings ?? [];
+  const ratingKey = "ratings" as const;
+  const ratingSnapshot = snapshot;
+  const canRate = ready;
+  const ratingDrafts = local.ratings;
+  const ratings = ratingDrafts ?? [];
   const ratingIds = useMemo(
-    () => new Set(ratings.map((rating) => rating.mediaId)),
-    [local.ratings],
+    () => new Set((ratingDrafts ?? []).map((rating) => rating.mediaId)),
+    [ratingDrafts],
   );
   const ratingEntries = useMemo(
-    () => Object.values(snapshot?.entries ?? {}).filter(needsRating),
-    [snapshot],
+    () => Object.values(ratingSnapshot?.entries ?? {}).filter(needsRating),
+    [ratingSnapshot],
   );
   const ratingTitle =
-    page === "ratings" && ready
+    page === "ratings" && canRate
       ? ratingEntries.find((entry) => !ratingIds.has(entry.mediaId))
       : undefined;
   const pendingRatings = ratings.filter(
@@ -1266,7 +1375,7 @@ function App() {
       const current = state.current;
       await update({
         ...current,
-        ratings: [...(current.ratings ?? []), { mediaId, score }],
+        [ratingKey]: [...(current[ratingKey] ?? []), { mediaId, score }],
       });
     });
   }
@@ -1274,11 +1383,11 @@ function App() {
   function previousRating() {
     void task("Restoring title", async () => {
       const current = state.current;
-      const ratings = [...(current.ratings ?? [])];
+      const ratings = [...(current[ratingKey] ?? [])];
       const previous = ratings.at(-1);
       if (!previous || previous.applied) return;
       ratings.pop();
-      await update({ ...current, ratings });
+      await update({ ...current, [ratingKey]: ratings });
     });
   }
 
@@ -1288,9 +1397,7 @@ function App() {
       const active = state.current.account;
       if (!active?.credential || !token)
         throw new Error("Connect your account to sync ratings.");
-      const checked = await loadAccountSnapshot(active, true);
-      if (checked.id !== active.id || checked.provider !== active.provider)
-        throw new Error("The refreshed list belongs to a different account.");
+      const checked = await loadAccountSnapshot(active, true, kind);
       let applied = 0;
       let conflicts = 0;
       for (const rating of pendingRatings) {
@@ -1304,7 +1411,7 @@ function App() {
         const current = state.current;
         await update({
           ...current,
-          ratings: current.ratings?.map((item) =>
+          [ratingKey]: current[ratingKey]?.map((item) =>
             item.mediaId === rating.mediaId ? { ...item, applied: true } : item,
           ),
         });
@@ -1421,7 +1528,13 @@ function App() {
           ...viewer,
           credential: "anilist:" + viewer.id,
         };
-        const snapshot = await importList(true, setCount, request, viewer.name);
+        const snapshot = await importList(
+          true,
+          setCount,
+          request,
+          viewer.name,
+          state.current.mediaKind,
+        );
         await invoke("store_token", { token: access, key: active.credential });
         await activateAccount(active, snapshot, true);
       } finally {
@@ -1502,7 +1615,15 @@ function App() {
       key={action.id}
       className={action.id === "watched" ? "primary" : ""}
       disabled={!!busy || disabled}
-      title={action.help}
+      title={
+        manga
+          ? action.help
+              .replaceAll("episodes", "chapters")
+              .replaceAll("watched", "read")
+              .replaceAll("watching", "reading")
+              .replaceAll("plan-to-watch", "plan-to-read")
+          : action.help
+      }
       aria-keyshortcuts={action.key}
       onClick={run}
     >
@@ -1514,7 +1635,18 @@ function App() {
             : action.key}
       </kbd>
       <action.icon size={14} aria-hidden="true" />
-      <span>{action.label}</span>
+      <span>
+        {manga
+          ? ((
+              {
+                watched: "Read",
+                never: "Never read",
+                watching: "Reading",
+                planning: "Plan to read",
+              } as Partial<Record<string, string>>
+            )[action.id] ?? action.label)
+          : action.label}
+      </span>
     </button>
   );
   const textButtons = (m: Media) => (
@@ -1542,7 +1674,8 @@ function App() {
     void task("Loading details", async () =>
       setDetailMedia(
         media.id < 0 && account?.provider === "mal"
-          ? (await lookupMal(account, String(media.idMal), 1)).items[0]
+          ? (await lookupMal(account, String(media.idMal), 1, undefined, kind))
+              .items[0]
           : await detail(media.id),
       ),
     );
@@ -1568,10 +1701,19 @@ function App() {
         ? discoveryFormats[m.format as DiscoveryFormat]
         : m.format
       : "Format unknown";
-    const episodeCount =
-      m.episodes == null
-        ? "Episode count unknown"
-        : m.episodes + (m.episodes === 1 ? " episode" : " episodes");
+    const total = manga ? m.chapters : m.episodes;
+    const entryCount =
+      total == null
+        ? manga
+          ? "Chapter count unknown"
+          : "Episode count unknown"
+        : total +
+          " " +
+          (total === 1 ? progressUnit.slice(0, -1) : progressUnit);
+    const volumes =
+      manga && m.volumes
+        ? " · " + m.volumes + (m.volumes === 1 ? " volume" : " volumes")
+        : "";
     const synopsis = cleanSynopsis(m.description);
     const titleVariants = reviewTitleVariants(m);
     return (
@@ -1679,14 +1821,15 @@ function App() {
                   "Release date unknown"}
                 <span className="comic-compact-format">
                   {" "}
-                  · {format} · {episodeCount}
+                  · {format} · {entryCount}
+                  {volumes}
                 </span>
               </div>
               <FittedTitle
                 text={
                   exposed
                     ? titleVariants.primary
-                    : "Do you recognize this anime?"
+                    : "Do you recognize this " + mediaNoun + "?"
                 }
               />
               {exposed && titleVariants.alternate && (
@@ -1718,7 +1861,8 @@ function App() {
             {exposed && cover && <ReviewArtwork src={cover} />}
             <div className="comic-balloon">
               <span className="comic-label">Format</span>
-              {format} · {episodeCount}
+              {format} · {entryCount}
+              {volumes}
             </div>
           </div>
           <div className="feature-info comic-description comic-panel">
@@ -1813,7 +1957,7 @@ function App() {
         e.media.relations?.edges
           .filter(
             (r) =>
-              r.node.type === "ANIME" &&
+              r.node.type === kind &&
               ["FINISHED", "RELEASING"].includes(r.node.status),
           )
           .map((r) => r.node.id) ?? [],
@@ -1871,7 +2015,7 @@ function App() {
         disabled={!!busy}
         onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
-          go(key);
+          pickPage(key);
         }}
       >
         <Icon size={15} />
@@ -1999,8 +2143,8 @@ function App() {
               <h1>AniRecall</h1>
               <p role="status">
                 {count
-                  ? "Refreshing your anime library · " + count + " loaded"
-                  : "Opening your anime library…"}
+                  ? "Refreshing your library · " + count + " loaded"
+                  : "Opening your library…"}
               </p>
               <div
                 className="startup-progress"
@@ -2014,8 +2158,26 @@ function App() {
         )}
         <main hidden={starting} ref={contentArea} data-page={page}>
           <header>
-            <h1>{heading[1]}</h1>
+            <h1>
+              {manga && page === "season" ? "Release Explorer" : heading[1]}
+            </h1>
             <div className="header-tools" hidden={page === "settings"}>
+              {(modes.includes(page) ||
+                page === "ratings" ||
+                page === "sync" ||
+                page === "stats") && (
+                <select
+                  aria-label="Library type"
+                  value={kind}
+                  disabled={!!busy}
+                  onChange={(event) =>
+                    selectMediaKind(event.target.value as MediaKind, page)
+                  }
+                >
+                  <option value="ANIME">Anime</option>
+                  <option value="MANGA">Manga</option>
+                </select>
+              )}
               {showReviewHistory && !inlineReviewBar && previousButton}
               {showReviewHistory && (
                 <button
@@ -2072,20 +2234,20 @@ function App() {
                 </div>
                 <div className="hero-copy">
                   <h2>
-                    Find the anime
+                    Find the {mediaNoun}
                     <br />
                     you remember.
                   </h2>
                   <p>
-                    {
-                      "Recover seasons, films and stories missing from your list."
-                    }
+                    {manga
+                      ? "Recover series, spin-offs and stories missing from your reading list."
+                      : "Recover seasons, films and stories missing from your list."}
                   </p>
                   <div className="actions">
                     <button
                       className="primary"
                       disabled={!canDiscover || !!busy}
-                      onClick={() => go("franchise")}
+                      onClick={() => pickPage("franchise")}
                     >
                       <Layers size={18} />
                       {"Recover franchises"}
@@ -2093,10 +2255,10 @@ function App() {
                     </button>
                     <button
                       disabled={!canDiscover || !!busy}
-                      onClick={() => go("smart")}
+                      onClick={() => pickPage("smart")}
                     >
                       <Compass size={17} />
-                      {"Discover anime"}
+                      {"Discover " + mediaNoun}
                     </button>
                   </div>
                 </div>
@@ -2105,9 +2267,7 @@ function App() {
                 <section className="panel onboarding">
                   <h2>{"Your list comes first"}</h2>
                   <p>
-                    {
-                      "Import or sign in to your anime library to unlock discovery."
-                    }
+                    {"Import or sign in to your library to unlock discovery."}
                   </p>
                   {!busy && refreshButton}
                 </section>
@@ -2127,7 +2287,7 @@ function App() {
                   <div className="chips">
                     {statuses.map((s) => (
                       <span key={s}>
-                        {statusName[s]} ·{" "}
+                        {statusLabel(s)} ·{" "}
                         {entries.filter((e) => e.status === s).length}
                       </span>
                     ))}
@@ -2153,6 +2313,7 @@ function App() {
                   : ""}
                 {releaseYear ? ` · ${releaseYear}` : ""}
                 {releaseSeason ? ` · ${seasonLabels[releaseSeason]}` : ""}
+                {genrePriorities?.length ? ` · ${genrePriorities.length} priority genres` : ""}
               </summary>
               <div className="release-options">
                 <label>
@@ -2178,30 +2339,55 @@ function App() {
                     ))}
                   </select>
                 </label>
-                <label>
-                  Release season
-                  <select
-                    aria-label="Release season"
-                    value={releaseSeason ?? ""}
-                    disabled={!!busy}
-                    onChange={(event) =>
-                      void changeRelease(
-                        releaseYear,
-                        event.target.value || undefined,
-                      )
-                    }
-                  >
-                    <option value="">Any season</option>
-                    {Object.entries(seasonLabels).map(([id, label]) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {!manga && (
+                  <label>
+                    Release season
+                    <select
+                      aria-label="Release season"
+                      value={releaseSeason ?? ""}
+                      disabled={!!busy}
+                      onChange={(event) =>
+                        void changeRelease(
+                          releaseYear,
+                          event.target.value || undefined,
+                        )
+                      }
+                    >
+                      <option value="">Any season</option>
+                      {Object.entries(seasonLabels).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
+              <fieldset className="format-options genre-priorities" disabled={!!busy}>
+                <legend>Genre priority</legend>
+                <p>Choose genres in order of preference. Other genres still appear.</p>
+                {["Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy", "Horror",
+                  "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance",
+                  "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"].map((genre) => {
+                  const priorities = genrePriorities ?? [];
+                  const position = priorities.indexOf(genre);
+                  return (
+                    <label key={genre} className="check">
+                      <input type="checkbox" checked={position >= 0} aria-label={genre}
+                        onChange={({ target }) => void changeGenrePriorities(
+                          target.checked ? [...priorities, genre] : priorities.filter((item) => item !== genre),
+                        )}
+                      />
+                      {genre}{position >= 0 && <span aria-label={`Priority ${position + 1}`}>{position + 1}</span>}
+                    </label>
+                  );
+                })}
+                {!!genrePriorities?.length && <button type="button" onClick={() => void changeGenrePriorities([])}>Clear priorities</button>}
+              </fieldset>
               <fieldset className="format-options" disabled={!!busy}>
-                <legend>Anime formats to show</legend>
+                <legend>
+                  {manga ? "Manga formats to show" : "Anime formats to show"}
+                </legend>
                 {formatKeys.map((key) => (
                   <label key={key} className="check">
                     <input
@@ -2220,18 +2406,21 @@ function App() {
                 ))}
               </fieldset>
               <div className="filter-options">
-                <label className="check recap-option">
-                  <input
-                    type="checkbox"
-                    checked={hideRecaps}
-                    disabled={!!busy}
-                    onChange={(event) =>
-                      void changeFormats(hiddenFormats, event.target.checked)
-                    }
-                  />
-                  Hide recaps
-                </label>
-                {listButton("TV only", () => void changeFormats(tvOnly))}
+                {!manga && (
+                  <label className="check recap-option">
+                    <input
+                      type="checkbox"
+                      checked={hideRecaps}
+                      disabled={!!busy}
+                      onChange={(event) =>
+                        void changeFormats(hiddenFormats, event.target.checked)
+                      }
+                    />
+                    Hide recaps
+                  </label>
+                )}
+                {!manga &&
+                  listButton("TV only", () => void changeFormats(tvOnly))}
                 {listButton(
                   "Show all formats",
                   () => void changeFormats(allFormats),
@@ -2358,26 +2547,24 @@ function App() {
                       onChange={(e) => setFormat(e.target.value)}
                     >
                       <option value="">—</option>
-                      {[
-                        "TV",
-                        "TV_SHORT",
-                        "MOVIE",
-                        "SPECIAL",
-                        "OVA",
-                        "ONA",
-                        "MUSIC",
-                      ].map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
+                      {formatKeys
+                        .filter((entry) => entry !== "OTHER")
+                        .map((entry) => (
+                          <option key={entry} value={entry}>
+                            {discoveryFormats[entry]}
+                          </option>
+                        ))}
                     </select>
                   </label>
-                  <label>
-                    {"Studio"}
-                    <input
-                      value={studio}
-                      onChange={(e) => setStudio(e.target.value)}
-                    />
-                  </label>
+                  {!manga && (
+                    <label>
+                      {"Studio"}
+                      <input
+                        value={studio}
+                        onChange={(e) => setStudio(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <label>
                     {"Sort"}
                     <select
@@ -2651,13 +2838,13 @@ function App() {
           {page === "ratings" && (
             <section className="panel rating-review">
               <p>
-                Rate anime already in your library. All list statuses are
-                included.
+                Rate {manga ? "manga" : "anime"} already in your library. All
+                list statuses are included.
               </p>
-              {!ready && (
+              {!canRate && (
                 <p>Refresh or connect your library to start rating.</p>
               )}
-              {ready && ratingTitle && (
+              {canRate && ratingTitle && (
                 <div className="rating-card">
                   <div className="rating-art">
                     {ratingTitle.media.coverImage?.large && (
@@ -2666,8 +2853,8 @@ function App() {
                   </div>
                   <div>
                     <p className="metadata">
-                      {statusName[ratingTitle.status]} · {ratingTitle.progress}{" "}
-                      episodes logged
+                      {statusLabel(ratingTitle.status)} · {ratingTitle.progress}{" "}
+                      {manga ? "chapters logged" : "episodes logged"}
                     </p>
                     <h2>{reviewTitleVariants(ratingTitle.media).primary}</h2>
                     <div
@@ -2707,12 +2894,12 @@ function App() {
                   </div>
                 </div>
               )}
-              {ready && !ratingTitle && (
+              {canRate && !ratingTitle && (
                 <p>
                   All available unrated titles have been reviewed or skipped.
                 </p>
               )}
-              {ready &&
+              {canRate &&
                 !ratingTitle &&
                 ratings.length > 0 &&
                 !ratings.at(-1)?.applied && (
@@ -2729,7 +2916,7 @@ function App() {
                         const current = state.current;
                         await update({
                           ...current,
-                          ratings: current.ratings?.filter(
+                          [ratingKey]: current[ratingKey]?.filter(
                             (item) => item.score !== null,
                           ),
                         });
@@ -2741,7 +2928,7 @@ function App() {
                 )}
                 <button
                   disabled={
-                    !!busy || !ready || !token || !pendingRatings.length
+                    !!busy || !canRate || !token || !pendingRatings.length
                   }
                   onClick={() => setRatingConfirm(true)}
                 >
@@ -2764,8 +2951,8 @@ function App() {
               <ul className="details-content">
                 {pendingRatings.map((rating) => (
                   <li key={rating.mediaId}>
-                    {snapshot?.entries[rating.mediaId]
-                      ? title(snapshot.entries[rating.mediaId].media)
+                    {ratingSnapshot?.entries[rating.mediaId]
+                      ? title(ratingSnapshot.entries[rating.mediaId].media)
                       : "Title " + rating.mediaId}{" "}
                     · {rating.score}/10
                   </li>
@@ -2793,13 +2980,16 @@ function App() {
                       {r.decision === "watched"
                         ? statusName.COMPLETED
                         : r.status
-                          ? statusName[r.status]
+                          ? statusLabel(r.status)
                           : ""}{" "}
                       ·{" "}
                       {r.decision === "watched"
-                        ? ep(r.media.episodes)
+                        ? ep(
+                            (manga ? r.media.chapters : r.media.episodes) ??
+                              null,
+                          )
                         : r.progress}{" "}
-                      {"episodes"}
+                      {progressUnit}
                     </span>
                   </div>
                 ))}
@@ -2853,7 +3043,9 @@ function App() {
               {local.daily && (
                 <section className="panel">
                   <h2>Daily challenge</h2>
-                  <p>Review five anime today. Any answer counts.</p>
+                  <p>
+                    Review five {mediaNoun} titles today. Any answer counts.
+                  </p>
                   <progress max="5" value={Math.min(5, dailyCount)} />{" "}
                   {Math.min(5, dailyCount)} / 5
                 </section>
@@ -2934,8 +3126,8 @@ function App() {
               <section className="panel">
                 <h2>Franchise coverage</h2>
                 <p>
-                  {existingLinks} / {directLinks.size} released anime directly
-                  related to your library are already in your list.
+                  {existingLinks} / {directLinks.size} released {mediaNoun}{" "}
+                  directly related to your library are already in your list.
                 </p>
               </section>
               <section className="panel">
@@ -3264,6 +3456,27 @@ function App() {
             ["grid", "franchise", "season"].includes(page) &&
             rewound.mode === page &&
             feature(rewound.media)}
+          {chooseMediaFor && (
+            <Modal onClose={() => setChooseMediaFor(undefined)}>
+              <h2>Choose a library</h2>
+              <p>
+                Open {nav.find(([key]) => key === chooseMediaFor)?.[1]} for
+                anime or manga.
+              </p>
+              <div className="actions">
+                <button
+                  onClick={() => selectMediaKind("ANIME", chooseMediaFor)}
+                >
+                  Anime
+                </button>
+                <button
+                  onClick={() => selectMediaKind("MANGA", chooseMediaFor)}
+                >
+                  Manga
+                </button>
+              </div>
+            </Modal>
+          )}
           {showReviewHistory && historyOpen && (
             <Modal onClose={() => setHistoryOpen(false)}>
               <h2>Review history</h2>
@@ -3368,7 +3581,7 @@ function App() {
             <Modal onClose={() => setConfirm(undefined)}>
               <h2>Reset skipped and rejected titles?</h2>
               <p>
-                Previously skipped or rejected anime can appear in discovery
+                Previously skipped or rejected titles can appear in discovery
                 again.
               </p>
               <button

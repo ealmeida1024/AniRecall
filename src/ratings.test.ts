@@ -62,6 +62,6 @@ it("includes unrated titles without narrowing by list status", () => {
 it("routes a MyAnimeList score to the provider entry ID", async () => {
   const malAccount = { ...account, provider: "mal" } as const;
   await applyRating(malAccount, entry, 6);
-  expect(mal).toHaveBeenCalledWith(malAccount, 10, 6);
+  expect(mal).toHaveBeenCalledWith(malAccount, 10, 6, undefined, "ANIME");
   expect(graph).not.toHaveBeenCalled();
 });
