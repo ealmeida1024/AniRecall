@@ -106,6 +106,7 @@ import "./comic-review.css";
 import { applyRating, needsRating } from "./ratings";
 
 const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+const donationUrl = "https://paypal.me/akamephuu";
 const desktopApp = () => isTauri() && !isMobile;
 
 const autoBrowseModes = ["smart", "taste", "grid", "memory", "speed", "deep"];
@@ -1903,6 +1904,19 @@ function App() {
             {nav
               .filter(([key]) => !primaryPages.includes(key))
               .map(([key]) => topNav(key))}
+            <button
+              type="button"
+              title="Open PayPal to choose your donation amount"
+              disabled={!!busy}
+              onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                if (isTauri())
+                  void task("Opening PayPal", () => openUrl(donationUrl));
+                else window.open(donationUrl, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <Heart size={15} aria-hidden="true" /> <span>Donate</span>
+            </button>
           </div>
         </details>
       </nav>
