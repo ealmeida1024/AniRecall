@@ -1,6 +1,6 @@
 {
   "productName": "AniRecall",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "identifier": "com.anirecall.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -39,7 +39,8 @@
               "identifier": "opener:allow-open-url",
               "allow": [
                 { "url": "https://anilist.co/**" },
-                { "url": "https://myanimelist.net/apiconfig" }
+                { "url": "https://myanimelist.net/apiconfig" },
+                { "url": "https://paypal.me/akamephuu" }
               ]
             }
           ]
