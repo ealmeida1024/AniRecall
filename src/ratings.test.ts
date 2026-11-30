@@ -1,0 +1,67 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import type { Account, Entry } from "./core";
+import { applyRating, needsRating } from "./ratings";
+
+const graph = vi.hoisted(() => vi.fn());
+const mal = vi.hoisted(() => vi.fn());
+vi.mock("./api", () => ({ credentialGraph: () => graph }));
+vi.mock("./mal", () => ({ rateMal: mal }));
+
+const account: Account = {
+  provider: "anilist",
+  name: "Example",
+  id: 21,
+  credential: "example",
+};
+const entry = { mediaId: 7, id: 10, score: 0, status: "DROPPED" } as Entry;
+
+beforeEach(() => {
+  graph.mockReset();
+  mal.mockReset();
+});
+
+it("assigns a score to an existing unrated entry without changing other fields", async () => {
+  graph
+    .mockResolvedValueOnce({
+      Viewer: { id: 21 },
+      MediaList: { id: 10, score: 0 },
+    })
+    .mockResolvedValueOnce({ SaveMediaListEntry: { id: 10, score: 80 } });
+  await applyRating(account, entry, 8);
+  expect(graph).toHaveBeenNthCalledWith(
+    2,
+    "mutation($id:Int!,$score:Int!){SaveMediaListEntry(id:$id,scoreRaw:$score){id score(format:POINT_100)}}",
+    { id: 10, score: 80 },
+    true,
+  );
+});
+
+it("protects remote scores and prevents writes for a different viewer", async () => {
+  graph
+    .mockResolvedValueOnce({
+      Viewer: { id: 21 },
+      MediaList: { id: 10, score: 70 },
+    })
+    .mockResolvedValueOnce({
+      Viewer: { id: 22 },
+      MediaList: { id: 10, score: 0 },
+    });
+  await expect(applyRating(account, entry, 8)).rejects.toThrow(/changed/);
+  await expect(applyRating(account, entry, 8)).rejects.toThrow(/changed/);
+  expect(graph.mock.calls.every(([query]) => query.startsWith("query"))).toBe(
+    true,
+  );
+});
+
+it("includes unrated titles without narrowing by list status", () => {
+  expect(needsRating({ ...entry, status: "PAUSED" })).toBe(true);
+  expect(needsRating({ ...entry, status: "PLANNING" })).toBe(true);
+  expect(needsRating({ ...entry, score: 0, score100: 60 })).toBe(false);
+});
+
+it("routes a MyAnimeList score to the provider entry ID", async () => {
+  const malAccount = { ...account, provider: "mal" } as const;
+  await applyRating(malAccount, entry, 6);
+  expect(mal).toHaveBeenCalledWith(malAccount, 10, 6);
+  expect(graph).not.toHaveBeenCalled();
+});

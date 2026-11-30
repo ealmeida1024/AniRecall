@@ -1,0 +1,51 @@
+{
+  "productName": "AniRecall",
+  "version": "0.3.0",
+  "identifier": "com.anirecall.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://127.0.0.1:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "AniRecall",
+        "width": 1180,
+        "height": 720,
+        "center": true,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "shadow": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; worker-src 'self'; img-src 'self' https://s4.anilist.co https://s3.anilist.co https://img.anili.st https://cdn.myanimelist.net; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": ["main"],
+          "permissions": [
+            "core:default",
+            "core:window:allow-start-dragging",
+            "core:window:allow-minimize",
+            "core:window:allow-set-size",
+            "core:window:allow-center",
+            "core:window:allow-close",
+            {
+              "identifier": "opener:allow-open-url",
+              "allow": [
+                { "url": "https://anilist.co/**" },
+                { "url": "https://myanimelist.net/apiconfig" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": { "active": true, "targets": "all", "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"] }
+}

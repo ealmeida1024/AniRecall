@@ -1,2 +1,46 @@
 # AniRecall
-Open-source manga-style companion for rediscovering anime and rating unrated library entries.
+
+AniRecall is an unofficial, open-source companion for anime libraries. Rediscover missed seasons or specials in a manga-style interface, review unrated titles, and preview changes before sending them to the provider you already use.
+
+**Downloads.** Use the repository’s [Releases](../../releases/latest) page once the first public release is published. The release workflow builds a Windows x64 installer, a universal macOS DMG, Linux x64 DEB and AppImage packages, and an Android arm64 preview APK.
+
+## Get started
+
+A new installation opens with an empty workspace. In **Accounts**, type your own public AniList username to import a library. You can also connect your account on desktop to see its private titles and synchronize changes. AniRecall keeps separate workspaces for each verified account.
+
+**Rating Review** is in **More**. It shows unrated entries from every imported status, including completed, watching, planning, paused, dropped and rewatching. Give a score from 1 to 10, skip a title, or go back using **Previous title**. Scores and skips survive restart. A dedicated rating sync preview lists your draft scores. Confirming it checks the active account and updates only scores on still-unrated entries. Changing a score on a provider is a separate operation from adding a title.
+
+### Desktop account setup
+
+- **AniList**. In [AniList developer settings](https://anilist.co/settings/developer), register a client with `https://anilist.co/api/v2/oauth/pin` as its redirect URL. In AniRecall, open **Accounts → Sign in to AniList**, enter the client ID, authorize in your browser and paste the returned token.
+- **MyAnimeList**. Register a public client under [MyAnimeList API configuration](https://myanimelist.net/apiconfig) with `http://localhost:42873/callback` as its redirect URL. In AniRecall, enter its client ID and connect in your browser. MyAnimeList’s OAuth flow requires compatible client registration.
+- **Android preview**. Public AniList import and local review workspaces are available in the Android source target. Account authentication and provider writes are desktop features in this release. The workflow produces a debug-signed APK for sideloading and testing.
+
+AniRecall stores desktop credentials in the platform credential store. On Linux, a running Secret Service such as GNOME Keyring or KWallet with Secret Service support is required for account sign-in. The app ships with no client secrets or personal library. Older builds without a saved account record may require reconnecting your original provider before refreshing.
+
+## Build
+
+Install Node.js 22+, Rust stable and your platform's [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Linux also install the D-Bus development package (`libdbus-1-dev` on Debian/Ubuntu).
+
+```sh
+npm ci
+npm test
+npm run tauri -- build
+```
+
+For macOS universal builds, install both Darwin Rust targets and add `--target universal-apple-darwin`. Desktop packages can be unsigned unless the publisher configures signing. For Android, install the SDK, NDK and JDK, then run:
+
+```sh
+rustup target add aarch64-linux-android
+npm run tauri -- android init --ci --skip-targets-install
+npm run tauri -- icon app-icon.png
+npm run tauri -- android build --apk --debug --target aarch64
+```
+
+GitHub Actions can build all four platforms. A `vX.Y.Z` tag publishes the installers after the platform builds pass. An optional read-only AniList test accepts a public profile through `VITE_ANIRECALL_TEST_PROFILE`. Mock tests exercise writes without changing a live account.
+
+## License and artwork
+
+Source code is [MIT licensed](LICENSE). The bundled character is FALLiNG_AiR’s [Visual Novel Character Sprite](https://opengameart.org/content/visual-novel-character-sprite), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The background is Utagawa Hiroshige’s public-domain [A Snowy Evening at Kanbara Station](https://www.metmuseum.org/art/collection/search/36937). Catalogue artwork comes from the providers at runtime.
+
+See the [privacy notice](PRIVACY.md), [AniList API terms](https://docs.anilist.co/guide/terms-of-use) and [MyAnimeList API agreement](https://myanimelist.net/static/apiagreement.html). AniRecall is a companion to users’ existing lists and has no hosted backend or shared catalogue mirror.

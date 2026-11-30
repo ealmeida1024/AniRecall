@@ -1,0 +1,436 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import {
+  type Account,
+  statuses,
+  type Snapshot,
+  type Entry,
+  type Media,
+  type Status,
+  type Local,
+  matchesRelease,
+  fresh,
+  withReviewHistory,
+} from "./core";
+type Wire = {
+  status: number;
+  retry?: number;
+  body: { data?: unknown; errors?: { message: string }[] } | null;
+};
+export type Graph = <T>(
+  query: string,
+  variables?: object,
+  auth?: boolean,
+) => Promise<T>;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+let tail: Promise<unknown> = Promise.resolve(),
+  next = 0;
+let activeCredential: string | undefined;
+export function setAniListCredential(key?: string) {
+  activeCredential = key;
+}
+export const credentialGraph =
+  (key?: string): Graph =>
+  <T>(query: string, variables?: object, auth = false) =>
+    requestGraph<T>(query, variables, auth, key);
+export const graph: Graph = <T>(
+  query: string,
+  variables?: object,
+  auth = false,
+) => requestGraph<T>(query, variables, auth, activeCredential);
+function requestGraph<T>(
+  query: string,
+  variables: object = {},
+  auth = false,
+  credential?: string,
+) {
+  const job = tail.then(async () => {
+    const mutation = query.startsWith("mutation");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await pause(Math.max(0, next - Date.now()));
+      next = Date.now() + 2150;
+      let r: Wire;
+      if (isTauri())
+        r = await invoke("graphql", { query, variables, auth, credential });
+      else {
+        if (auth || mutation)
+          throw new Error(
+            "Windows desktop required for OAuth and synchronization.",
+          );
+        const res = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, variables }),
+          signal: AbortSignal.timeout(25000),
+        });
+        r = {
+          status: res.status,
+          retry: Number(res.headers.get("Retry-After")) || undefined,
+          body: await res.json().catch(() => null),
+        };
+      }
+      if (r.status === 429)
+        next = Math.max(next, Date.now() + (r.retry ?? 60) * 1000);
+      if (
+        !mutation &&
+        attempt < 2 &&
+        ((r.status === 429 && (r.retry ?? 60) <= 10) || r.status >= 500)
+      ) {
+        await pause(1500 * 2 ** attempt);
+        continue;
+      }
+      if (r.status >= 400 || r.body?.errors?.length || !r.body?.data)
+        throw new Error(
+          r.status === 429
+            ? "AniList rate limit. Retry after " + (r.retry ?? 60) + " s."
+            : (r.body?.errors?.[0]?.message ?? "AniList HTTP " + r.status),
+        );
+      return r.body.data as T;
+    }
+    throw new Error("AniList unavailable.");
+  });
+  tail = job.catch(() => undefined);
+  return job;
+}
+const lite = `id idMal type status(version:2) format episodes seasonYear season popularity isAdult title{romaji english native} genres startDate{year month day} coverImage{large extraLarge} bannerImage description(asHtml:false)`;
+const interests =
+  "tags{name isMediaSpoiler isGeneralSpoiler} studios{nodes{name}}";
+const media = `${lite} ${interests} synonyms`;
+const hints =
+  "relationHints:relations{edges{relationType(version:2) node{id idMal type seasonYear startDate{year} title{romaji english} status(version:2) format episodes isAdult genres coverImage{large extraLarge}}}}";
+const related = `relations{edges{relationType(version:2) node{${lite} ${interests} ${hints}}}}`;
+const entry =
+  "id mediaId status score score100:score(format:POINT_100) progress repeat priority private hiddenFromStatusLists customLists advancedScores notes startedAt{year month day} completedAt{year month day} updatedAt createdAt";
+export async function importList(
+  auth = false,
+  progress = (n: number) => {
+    void n;
+  },
+  request: Graph = graph,
+  username = "",
+): Promise<Snapshot> {
+  if (!username.trim()) throw new Error("Enter an AniList username.");
+  type Collection = {
+    hasNextChunk: boolean;
+    lists: {
+      name: string;
+      isCustomList: boolean;
+      entries: Omit<Entry, "groups">[];
+    }[];
+  };
+  const selection = `hasNextChunk lists{name isCustomList entries{${entry} media{${media} ${related}}}}`;
+  const first = await request<{
+    User: { id: number };
+    Viewer?: { id: number };
+    MediaListCollection: Collection;
+  }>(
+    `query($name:String!){User(name:$name){id} ${auth ? "Viewer{id}" : ""}
+      MediaListCollection(userName:$name,type:ANIME,chunk:1,perChunk:500){${selection}}}`,
+    { name: username },
+    auth,
+  );
+  const id = first.User?.id;
+  if (!id || (auth && first.Viewer?.id !== id))
+    throw new Error("AniList account mismatch. Expected " + username + ".");
+  const entries: Snapshot["entries"] = {};
+  let previousChunk = new Set<number>();
+  for (let chunk = 1; ; chunk++) {
+    const { MediaListCollection: c } =
+      chunk === 1
+        ? first
+        : await request<{ MediaListCollection: Collection }>(
+            `query($id:Int!,$chunk:Int!){MediaListCollection(userId:$id,type:ANIME,chunk:$chunk,perChunk:500){${selection}}}`,
+            { id, chunk },
+            auth,
+          );
+    if (!c || !Array.isArray(c.lists) || typeof c.hasNextChunk !== "boolean")
+      throw new Error("Incomplete AniList response.");
+    const currentChunk = new Set<number>();
+    for (const group of c.lists)
+      for (const row of group.entries ?? []) {
+        if (
+          !row.media ||
+          row.mediaId !== row.media.id ||
+          !statuses.includes(row.status)
+        )
+          throw new Error("Incomplete AniList entry.");
+        currentChunk.add(row.mediaId);
+        const previous = entries[row.mediaId];
+        const groups = new Set(previous?.groups);
+        if (group.isCustomList) groups.add(group.name);
+        entries[row.mediaId] = { ...row, groups: [...groups] };
+      }
+    progress(Object.keys(entries).length);
+    if (!c.hasNextChunk)
+      return { id, entries, at: Date.now(), provider: "anilist" };
+    if (
+      chunk >= 100 ||
+      !currentChunk.size ||
+      [...currentChunk].every((id) => previousChunk.has(id))
+    )
+      throw new Error("AniList pagination did not advance.");
+    previousChunk = currentChunk;
+  }
+}
+export async function aniListViewer(
+  request: Graph = graph,
+): Promise<{ id: number; name: string }> {
+  const { Viewer } = await request<{ Viewer: { id: number; name: string } }>(
+    "query{Viewer{id name}}",
+    {},
+    true,
+  );
+  if (!Viewer?.id || !Viewer.name)
+    throw new Error("AniList did not return your account.");
+  return Viewer;
+}
+
+export async function animeByMalIds(ids: number[], request = graph) {
+  const mapped: Media[] = [];
+  for (let offset = 0; offset < ids.length; offset += 200) {
+    const batch = ids.slice(offset, offset + 200);
+    const query = batch
+      .filter((_, index) => index % 50 === 0)
+      .map(
+        (_, index) =>
+          `m${index}:Page(page:1,perPage:50){media(type:ANIME,idMal_in:[${batch.slice(index * 50, index * 50 + 50).join(",")}]){${media} ${related}}}`,
+      )
+      .join(" ");
+    const data = await request<Record<string, { media: Media[] }>>(
+      "query{" + query + "}",
+    );
+    for (const page of Object.values(data)) mapped.push(...page.media);
+  }
+  return mapped;
+}
+
+export async function switchLocal(
+  currentKey: string | undefined,
+  nextKey: string,
+  current: Local,
+  account: Account,
+): Promise<Local> {
+  const old = isTauri()
+    ? await invoke<Local | null>("switch_workspace", {
+        currentKey,
+        nextKey,
+        current,
+      })
+    : (() => {
+        if (currentKey)
+          localStorage.setItem(
+            "anirecall:" + currentKey,
+            JSON.stringify(current),
+          );
+        return JSON.parse(
+          localStorage.getItem("anirecall:" + nextKey) ?? "null",
+        ) as Local | null;
+      })();
+  const saved =
+    old ??
+    (current.account === undefined &&
+    current.snapshot?.id === account.id &&
+    account.provider === "anilist"
+      ? current
+      : undefined);
+  return withReviewHistory({ ...fresh, ...saved, account });
+}
+
+export type Browse = {
+  year?: number;
+  season?: string;
+  genre?: string;
+  format?: string;
+  formats?: string[];
+  excludeIds?: number[];
+  studio?: string;
+  deep?: boolean;
+  page: number;
+  popular?: boolean;
+};
+export async function browse({
+  page,
+  year,
+  season,
+  genre,
+  format,
+  formats,
+  excludeIds,
+  studio,
+  deep,
+  popular,
+}: Browse) {
+  const studioFilter = studio
+    ? `Studio(search:$studio){media(page:$page,perPage:25,type:ANIME,sort:$sort){pageInfo{hasNextPage} nodes{${media} ${related}}}}`
+    : "";
+  if (studio) {
+    const excluded = new Set(excludeIds);
+    const d = await graph<{
+      Studio: { media: { pageInfo: { hasNextPage: boolean }; nodes: Media[] } };
+    }>(`query($studio:String!,$page:Int!,$sort:[MediaSort]){${studioFilter}}`, {
+      studio,
+      page,
+      sort: [popular === false ? "START_DATE_DESC" : "POPULARITY_DESC"],
+    });
+    return {
+      items: d.Studio.media.nodes.filter(
+        (m) =>
+          matchesRelease(m, year, season) &&
+          (!genre || m.genres.includes(genre)) &&
+          (!format || m.format === format) &&
+          (!formats || formats.includes(m.format)) &&
+          (!excludeIds || !excluded.has(m.id)),
+      ),
+      next: d.Studio.media.pageInfo.hasNextPage,
+    };
+  }
+  const d = await graph<{
+    Page: { pageInfo: { hasNextPage: boolean }; media: Media[] };
+  }>(
+    `query($page:Int!,$year:Int,$from:FuzzyDateInt,$before:FuzzyDateInt,$season:MediaSeason,$genre:String,$format:MediaFormat,$formats:[MediaFormat],$excludeIds:[Int],$pop:Int,$sort:[MediaSort]){Page(page:$page,perPage:40){pageInfo{hasNextPage} media(type:ANIME,id_not_in:$excludeIds,isAdult:false,status_in:[FINISHED,RELEASING],seasonYear:$year,startDate_greater:$from,startDate_lesser:$before,season:$season,genre:$genre,format:$format,format_in:$formats,popularity_lesser:$pop,sort:$sort){${media} ${related}}}}`,
+    {
+      page,
+      year: season ? year : undefined,
+      from: year && !season ? year * 10000 : undefined,
+      before: year && !season ? (year + 1) * 10000 : undefined,
+      season,
+      genre,
+      format,
+      formats,
+      excludeIds: excludeIds?.length ? excludeIds : undefined,
+      pop: deep ? 8000 : undefined,
+      sort: [popular === false ? "START_DATE_DESC" : "POPULARITY_DESC"],
+    },
+  );
+  return { items: d.Page.media, next: d.Page.pageInfo.hasNextPage };
+}
+export async function lookupAnime(text: string, page: number, request = graph) {
+  const query = text.trim();
+  const idText = query.match(
+    /^(?:https?:\/\/(?:www\.)?anilist\.co\/anime\/)?([1-9]\d*)(?:\/[^?#]*)?(?:[?#].*)?$/i,
+  )?.[1];
+  const id = idText ? Number(idText) : undefined;
+  const d = await request<{
+    Page: { pageInfo: { hasNextPage: boolean }; media: Media[] };
+  }>(
+    `query($page:Int!,$id:Int,$search:String){Page(page:$page,perPage:20){pageInfo{hasNextPage} media(type:ANIME,id:$id,search:$search){${media} ${related}}}}`,
+    { page, id, search: id === undefined ? query : undefined },
+  );
+  return { items: d.Page.media, next: d.Page.pageInfo.hasNextPage };
+}
+
+export async function fetchDiscoveryBatch(
+  start: number,
+  getPage: (page: number) => Promise<{ items: Media[]; next: boolean }>,
+  hasEligible: (items: Media[]) => boolean,
+  onPage: (items: Media[], page: number, more: boolean) => void,
+  isCurrent = () => true,
+) {
+  const items: Media[] = [];
+  for (let page = start; page < start + 4 && isCurrent(); page++) {
+    const result = await getPage(page);
+    if (!isCurrent()) return;
+    items.push(...result.items);
+    onPage(items, page, result.next);
+    if (!result.next || hasEligible(items)) break;
+  }
+}
+
+export async function detail(id: number) {
+  const d = await graph<{ Media: Media }>(
+    `query($id:Int!){Media(id:$id){${media} ${related} characters(page:1,perPage:6,sort:[ROLE]){nodes{name{full native} image{large medium}}}}}`,
+    { id },
+  );
+  return d.Media;
+}
+export async function recommended(ids: number[]) {
+  if (!ids.length) return [];
+  const query = ids
+    .slice(0, 5)
+    .map(
+      (id, i) =>
+        `m${i}:Media(id:${id}){recommendations(page:1,perPage:5,sort:[RATING_DESC]){nodes{mediaRecommendation{${media} ${related}}}}}`,
+    )
+    .join(" ");
+  const d = await graph<
+    Record<
+      string,
+      { recommendations: { nodes: { mediaRecommendation: Media | null }[] } }
+    >
+  >("query{" + query + "}");
+  return Object.values(d).flatMap((m) =>
+    m.recommendations.nodes.flatMap((n) =>
+      n.mediaRecommendation ? [n.mediaRecommendation] : [],
+    ),
+  );
+}
+export async function assertViewer(id: number, request = graph) {
+  const d = await request<{ Viewer: { id: number } }>(
+    "query{Viewer{id}}",
+    {},
+    true,
+  );
+  if (d.Viewer?.id !== id) throw new Error("AniList account mismatch.");
+}
+export async function remoteEntry(id: number, request = graph) {
+  const d = await request<{
+    Media: { mediaListEntry: Record<string, unknown> | null };
+  }>(`query($id:Int!){Media(id:$id){mediaListEntry{${entry}}}}`, { id }, true);
+  if (!d.Media || !("mediaListEntry" in d.Media))
+    throw new Error("Could not verify remote entry.");
+  return d.Media.mediaListEntry;
+}
+export async function addRemote(
+  id: number,
+  status: Status,
+  progress: number | undefined,
+  request = graph,
+) {
+  const d = await request<{
+    SaveMediaListEntry: Record<string, unknown> & { id: number };
+  }>(
+    `mutation($id:Int!,$status:MediaListStatus!,$progress:Int){SaveMediaListEntry(mediaId:$id,status:$status,progress:$progress){${entry}}}`,
+    { id, status, progress },
+    true,
+  );
+  if (!d.SaveMediaListEntry?.id)
+    throw new Error("Could not verify the addition.");
+  return d.SaveMediaListEntry;
+}
+export async function removeRemote(id: number, request = graph) {
+  const d = await request<{ DeleteMediaListEntry: { deleted: boolean } }>(
+    "mutation($id:Int!){DeleteMediaListEntry(id:$id){deleted}}",
+    { id },
+    true,
+  );
+  if (!d.DeleteMediaListEntry?.deleted)
+    throw new Error("AniList did not confirm deletion.");
+}
+export const signature = (record: Record<string, unknown>) =>
+  JSON.stringify(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)));
+let persistedSnapshot: Snapshot | undefined;
+export async function loadLocal(): Promise<Local> {
+  const saved = isTauri()
+    ? await invoke<Local | null>("load_local")
+    : (JSON.parse(localStorage.getItem("anirecall") ?? "null") as Local | null);
+  persistedSnapshot = saved?.snapshot;
+  return withReviewHistory({ ...fresh, ...saved });
+}
+export async function saveReviews(data: Local, ids: number[]) {
+  if (!isTauri()) return saveLocal(data);
+  await invoke("save_reviews", {
+    reviews: ids.map((id) => data.reviews[id]),
+    metadata: { reviewTrail: data.reviewTrail, sessions: data.sessions },
+  });
+}
+
+export async function saveLocal(data: Local) {
+  if (isTauri()) {
+    const { snapshot, ...metadata } = data;
+    const keepSnapshot = !!snapshot && snapshot === persistedSnapshot;
+    await invoke("save_local", {
+      data: keepSnapshot ? metadata : data,
+      keepSnapshot,
+    });
+    persistedSnapshot = snapshot;
+  } else localStorage.setItem("anirecall", JSON.stringify(data));
+}
