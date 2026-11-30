@@ -8,12 +8,17 @@ on:
         description: Existing release tag to upload to
         required: true
         default: v0.3.0
+      reuse_run:
+        description: Optional successful build run to reuse
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   desktop:
+    if: inputs.reuse_run == ''
     strategy:
       fail-fast: false
       matrix:
@@ -56,6 +61,7 @@ jobs:
           if-no-files-found: error
 
   android:
+    if: inputs.reuse_run == ''
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -97,18 +103,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      - if: inputs.reuse_run == ''
+        uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
+      - if: inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_run }}
       - name: Upload successful platform builds
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          shopt -s nullglob
-          files=(release/*)
+          mapfile -d '' -t files < <(find release -type f -print0)
           test "${#files[@]}" -gt 0
           if gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             existing=$(gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
