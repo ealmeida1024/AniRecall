@@ -3474,8 +3474,10 @@ function App() {
                 <button type="button" className="library-panel"
                   onClick={() => selectMediaKind("ANIME", chooseMediaFor)}>
                   <span className="library-panel-art library-film" aria-hidden="true">
-                    <img src="/brand/library-namakura.jpg" alt="" />
-                    <img src="/brand/library-urashima.jpg" alt="" />
+                    <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587-ivXNJ23SM1xB.jpg" alt=""
+                      onError={(event) => { event.currentTarget.hidden = true; }} />
+                    <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/171018-SpwPNAduszXl.jpg" alt=""
+                      onError={(event) => { event.currentTarget.hidden = true; }} />
                   </span>
                   <span className="library-panel-label">Anime</span>
                 </button>
@@ -3487,6 +3489,9 @@ function App() {
                   <span className="library-panel-label">Manga</span>
                 </button>
               </div>
+              <p className="library-art-credit">
+                Manga art from <cite>Touristship Manga</cite>. Original work by Takashi Mizuno, Art by Hana Matsuoka. © Takashi Mizuno, Hana Matsuoka 2024.
+              </p>
             </Modal>
           )}
           {showReviewHistory && historyOpen && (

@@ -566,7 +566,7 @@ dialog.panel.library-dialog {
 .library-film {
   grid-template-rows: 1fr 1fr;
   gap: 3px;
-  background: #302820;
+  background: repeating-linear-gradient(135deg, #25303a, #25303a 6px, #1d242b 6px, #1d242b 12px);
 }
 
 .library-panel-art img {
@@ -577,8 +577,14 @@ dialog.panel.library-dialog {
   object-fit: cover;
 }
 
-.library-print img {
-  object-position: center 44%;
+.library-panel-art img[hidden] {
+  visibility: hidden;
+}
+
+.library-dialog .library-art-credit {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 .library-panel-label {
