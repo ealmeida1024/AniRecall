@@ -1,8 +1,8 @@
 # AniRecall
 
-AniRecall is an unofficial, open-source companion for anime libraries. Rediscover missed seasons or specials in a manga-style interface, review unrated titles, and preview changes before sending them to the provider you already use.
+AniRecall is an unofficial, open-source companion for anime and manga libraries. Rediscover titles, review unrated entries, and preview changes before syncing to AniList or MyAnimeList.
 
-**Downloads.** Use the repository’s [Releases](../../releases/latest) page once the first public release is published. The release workflow builds a Windows x64 installer, a universal macOS DMG, Linux x64 DEB and AppImage packages, and an Android arm64 preview APK.
+**Downloads.** The [latest release](../../releases/latest) provides a Windows x64 installer, a universal macOS DMG, Linux x64 DEB and AppImage packages, and an Android arm64 preview APK.
 
 ## Get started
 
