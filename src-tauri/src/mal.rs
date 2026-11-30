@@ -245,7 +245,10 @@ pub(crate) async fn mal_request(
 ) -> Result<Value, String> {
     let target = id.unwrap_or_default();
     let details="num_episodes,media_type,status,start_date,start_season,genres,nsfw,alternative_titles,synopsis";
+    let manga_details="num_chapters,num_volumes,media_type,status,start_date,genres,nsfw,alternative_titles,synopsis";
     let request=match operation.as_str() {
+        "manga_search"=>client.get(format!("{API}/manga")).query(&[("q",search.unwrap_or_default()),("limit","20".into()),("offset",offset.unwrap_or_default().to_string()),("fields",manga_details.into())]),
+        "manga_detail" if target>0=>client.get(format!("{API}/manga/{target}")).query(&[("fields",manga_details)]),
         "search"=>client.get(format!("{API}/anime")).query(&[("q",search.unwrap_or_default()),("limit","20".into()),("offset",offset.unwrap_or_default().to_string()),("fields",details.into())]),
         "detail" if target>0=>client.get(format!("{API}/anime/{target}")).query(&[("fields",details)]),
         "viewer"=>client.get(format!("{API}/users/@me")).query(&[("fields","id,name")]),
@@ -253,6 +256,11 @@ pub(crate) async fn mal_request(
             ("limit","1000".to_owned()),("offset",offset.unwrap_or_default().to_string()),("nsfw","true".to_owned()),
             ("fields","list_status,num_episodes,media_type,status,start_date,genres,nsfw,alternative_titles".to_owned()),
         ]),
+        "manga_list"=>client.get(format!("{API}/users/@me/mangalist")).query(&[
+            ("limit","1000".to_owned()),("offset",offset.unwrap_or_default().to_string()),("nsfw","true".to_owned()),
+            ("fields","list_status,num_chapters,num_volumes,media_type,status,start_date,genres,nsfw,alternative_titles".to_owned()),
+        ]),
+        "manga_entry" if target>0=>client.get(format!("{API}/manga/{target}")).query(&[("fields","my_list_status")]),
         "entry" if target>0=>client.get(format!("{API}/anime/{target}")).query(&[("fields","my_list_status")]),
         "add" if target>0=>{
             let status=status.as_deref().filter(|s| ["watching","completed","on_hold","dropped","plan_to_watch"].contains(s)).ok_or_else(|| "Invalid MyAnimeList status.".to_string())?;
@@ -260,10 +268,18 @@ pub(crate) async fn mal_request(
             if let Some(progress)=progress {form.push(("num_watched_episodes",progress.to_string()));}
             client.patch(format!("{API}/anime/{target}/my_list_status")).form(&form)
         },
-        "rate" if target>0=>{
+        "rate" | "manga_rate" if target>0=>{
             let score=progress.filter(|value| (1..=10).contains(value)).ok_or_else(|| "Invalid rating.".to_string())?;
-            client.patch(format!("{API}/anime/{target}/my_list_status")).form(&[("score", score)])
+            let kind = if operation == "manga_rate" { "manga" } else { "anime" };
+            client.patch(format!("{API}/{kind}/{target}/my_list_status")).form(&[("score", score)])
         },
+        "manga_add" if target>0=>{
+            let selected=status.as_deref().filter(|s| ["reading","completed","on_hold","dropped","plan_to_read"].contains(s)).ok_or_else(|| "Invalid MyAnimeList status.".to_string())?;
+            let mut form=vec![("status",selected.to_owned())];
+            if let Some(progress)=progress {form.push(("num_chapters_read",progress.to_string()));}
+            client.patch(format!("{API}/manga/{target}/my_list_status")).form(&form)
+        },
+        "manga_remove" if target>0=>client.delete(format!("{API}/manga/{target}/my_list_status")),
         "remove" if target>0=>client.delete(format!("{API}/anime/{target}/my_list_status")),
         _=>return Err("Unsupported MyAnimeList operation.".into()),
     };
@@ -276,7 +292,7 @@ pub(crate) async fn mal_request(
     if !status.is_success() {
         return Err(format!("MyAnimeList request failed ({status})."));
     }
-    if operation == "remove" {
+    if operation == "remove" || operation == "manga_remove" {
         return Ok(json!({"deleted":true}));
     }
     response.json().await.map_err(error)
