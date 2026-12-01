@@ -1,7 +1,8 @@
 // Builds latest.json for the Tauri updater from a folder of signed release files.
 // Usage: node tools/latest-json.cjs <release-dir> <tag> [repo]
-// Expects the updater artifacts next to their .sig files:
-//   Windows: *_x64-setup.exe(.sig)   macOS: *.app.tar.gz(.sig)   Linux: *.AppImage(.sig)
+// Expects the updater artifacts next to their .sig files (the .sig text is copied into latest.json,
+// so the .sig files themselves are not published):
+//   Windows: AniRecall_Windows_<ver>.exe   macOS: *.app.tar.gz   Linux: AniRecall_Linux_<ver>.AppImage
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -16,7 +17,7 @@ const signed = (test) => {
 };
 
 const platforms = {};
-const win = signed((f) => /_x64-setup\.exe$/.test(f));
+const win = signed((f) => /(_x64-setup|_Windows_[\d.]+)\.exe$/.test(f));
 if (win) platforms["windows-x86_64"] = win;
 const mac = signed((f) => f.endsWith(".app.tar.gz"));
 if (mac) platforms["darwin-aarch64"] = platforms["darwin-x86_64"] = mac;

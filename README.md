@@ -54,7 +54,16 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 
 ## Download
 
-Get the installer from the [latest release](../../releases/latest): Windows x64, a universal macOS DMG, Linux DEB and AppImage, and an Android APK. After installing once, updates arrive inside the app.
+Open the [latest release](../../releases/latest) and pick the file for your device:
+
+| Your device | File |
+|---|---|
+| Windows | `AniRecall_Windows_<version>.exe` |
+| Mac | `AniRecall_Mac_<version>.dmg` |
+| Linux | `AniRecall_Linux_<version>.AppImage` (or `.deb` for Ubuntu/Debian) |
+| Android | `AniRecall_Android_<version>.apk` |
+
+After installing once, updates arrive inside the app. (`latest.json` is for the auto-updater; you don't need it.)
 
 ## Get started
 

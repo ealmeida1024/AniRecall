@@ -143,6 +143,25 @@ jobs:
         run: |
           find release -mindepth 2 -type f -exec mv -n {} release/ \;
           find release -mindepth 1 -type d -empty -delete
+          # Plain names: AniRecall_<Platform>_<version>.<ext>
+          v=$(node -p "require('./package.json').version")
+          cd release
+          for f in *; do
+            case "$f" in
+              *_x64-setup.exe) n=AniRecall_Windows_$v.exe ;;
+              *_x64-setup.exe.sig) n=AniRecall_Windows_$v.exe.sig ;;
+              *.dmg) n=AniRecall_Mac_$v.dmg ;;
+              *.app.tar.gz) n=AniRecall_Mac-update_$v.app.tar.gz ;;
+              *.app.tar.gz.sig) n=AniRecall_Mac-update_$v.app.tar.gz.sig ;;
+              *.AppImage) n=AniRecall_Linux_$v.AppImage ;;
+              *.AppImage.sig) n=AniRecall_Linux_$v.AppImage.sig ;;
+              *.deb) n=AniRecall_Linux_$v.deb ;;
+              *-preview.apk) n=AniRecall_Android-preview_$v.apk ;;
+              *.apk) n=AniRecall_Android_$v.apk ;;
+              *) continue ;;
+            esac
+            [ "$f" = "$n" ] || mv "$f" "$n"
+          done
       - name: Write latest.json for in-app updates
         run: |
           if ls release/*.sig >/dev/null 2>&1; then
@@ -157,7 +176,8 @@ jobs:
         run: |
           shopt -s nullglob
           files=()
-          for f in release/*; do [ -f "$f" ] && files+=("$f"); done
+          # .sig files are folded into latest.json, so they aren't published.
+          for f in release/*; do [ -f "$f" ] && [[ "$f" != *.sig ]] && files+=("$f"); done
           test "${#files[@]}" -gt 0
           if gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             existing=$(gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
