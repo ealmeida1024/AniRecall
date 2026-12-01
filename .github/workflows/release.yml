@@ -139,6 +139,10 @@ jobs:
         with:
           path: release
           merge-multiple: true
+      - name: Flatten build folders into release/
+        run: |
+          find release -mindepth 2 -type f -exec mv -n {} release/ \;
+          find release -mindepth 1 -type d -empty -delete
       - name: Write latest.json for in-app updates
         run: |
           if ls release/*.sig >/dev/null 2>&1; then
@@ -152,7 +156,8 @@ jobs:
           TARGET_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           shopt -s nullglob
-          files=(release/*)
+          files=()
+          for f in release/*; do [ -f "$f" ] && files+=("$f"); done
           test "${#files[@]}" -gt 0
           if gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             existing=$(gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
