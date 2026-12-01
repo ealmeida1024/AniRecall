@@ -29,6 +29,9 @@ export function installMock() {
     const body = JSON.parse(String(init?.body ?? "{}"));
     const q: string = body.query ?? "";
     if (/\bmutation\b/.test(q)) return new Response("{}", { status: 403 });
+    // ?mock=catalog: fake list, real read-only AniList catalogue (for screenshots).
+    if (new URLSearchParams(location.search).get("mock") === "catalog" && !q.includes("MediaListCollection"))
+      return real(input, init);
     const kind: Kind = (q + JSON.stringify(body.variables ?? {})).includes("MANGA") ? "MANGA" : "ANIME";
     const L = kind === "MANGA" ? "Manga" : "Anime";
     const entries = ["Owned completed", "Owned dropped", "Owned paused"].map((n, i) => ({

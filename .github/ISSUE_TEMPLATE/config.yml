@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Translation fix
+    url: https://github.com/ealmeida1024/AniRecall/blob/main/src/i18n.ts
+    about: Spot a bad translation? Edit src/i18n.ts and open a pull request.

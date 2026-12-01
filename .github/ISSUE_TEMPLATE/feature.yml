@@ -1,0 +1,15 @@
+name: Feature idea
+description: Suggest something new or better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the problem it solves, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How would you use it?

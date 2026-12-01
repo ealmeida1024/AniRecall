@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Error details
+      description: If AniRecall showed an error, click "Copy error details" and paste it here.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: AniRecall version
+      description: Settings → Updates shows it.
+      placeholder: "0.5.0"
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows, macOS, Linux, Android]
+  - type: dropdown
+    id: provider
+    attributes:
+      label: List provider
+      options: [AniList, MyAnimeList, Kitsu, Simkl, Not connected]
+  - type: markdown
+    attributes:
+      value: Please don't paste tokens, passwords or client secrets. Usernames are fine.

@@ -1,6 +1,6 @@
 {
   "productName": "AniRecall",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "identifier": "com.anirecall.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

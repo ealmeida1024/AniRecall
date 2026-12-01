@@ -125,6 +125,8 @@ export function cleanSynopsis(description?: string | null) {
     .replace(/<br\s*\/?\s*>|<\/p>/gi, "\n\n")
     .replace(/<[^>]*>/g, "")
     .replace(/\([^)]*Source:[^)]*\)/gi, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     ?.trim();
 }
 

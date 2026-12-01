@@ -4,9 +4,31 @@
 
 **Find the anime and manga you forgot to add to your list.**
 
-AniRecall is a free, open-source desktop app for [AniList](https://anilist.co) and [MyAnimeList](https://myanimelist.net) users. If your list is missing half the shows you watched years ago, AniRecall shows you likely candidates one at a time, and you sort them in a couple of seconds each: watched, never watched, watching, plan to watch, dropped, or skip. Nothing is sent to your account until you preview the changes and confirm.
+AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), [MyAnimeList](https://myanimelist.net), [Kitsu](https://kitsu.app) and [Simkl](https://simkl.com) users. If your list is missing half the shows you watched years ago, AniRecall shows you likely candidates one at a time, and you sort them in a couple of seconds each: watched, never watched, watching, plan to watch, dropped, or skip. Nothing is sent to your account until you preview the changes and confirm.
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
+
+## What's new in 0.5.0
+
+- **Kitsu and Simkl import**, alongside AniList and MyAnimeList.
+- **5 languages**: English, Español, Português, Русский, 日本語.
+- **Title language**: show the shortest title, English titles, or Japanese titles in romaji.
+- **Match system** theme, a setup guide on the home screen, a session counter, backup import and "Copy error details".
+- Signed Android APK builds.
+
+[Full changelog](CHANGELOG.md)
+
+![Reviewing a title in Smart Discovery](.github/screenshots/review.jpg)
+
+<details>
+<summary>More screenshots</summary>
+
+![Grid Discovery](.github/screenshots/grid.jpg)
+![Light theme](.github/screenshots/review-light.jpg)
+![Choosing a library](.github/screenshots/picker.jpg)
+![Home](.github/screenshots/home.jpg)
+
+</details>
 
 ## What it does
 
@@ -19,12 +41,15 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 - **Pending Sync** previews every change before it's written to AniList or MyAnimeList, and the sync log lets you undo.
 - **Anime and manga** have separate reviews, ratings, filters and history.
 - **Keyboard-first**: number keys pick an answer, → skips, ↓ blacklists, ← or Backspace goes back. Undo works several steps deep.
-- **Five themes** (dark and light manga-page styles), window size presets including a phone layout, and reduced-motion support.
+- **Works with AniList, MyAnimeList, Kitsu and Simkl.** AniList and MyAnimeList can sync changes back; Kitsu and Simkl are import-only.
+- **Your language**: English, Spanish, Portuguese, Russian or Japanese, and English or romaji titles.
+- **Five themes plus Match system** (dark and light manga-page styles), window size presets including a phone layout, and reduced-motion support.
+- **Backups**: export your reviews and ratings to a file and import them on another computer.
 - **Automatic updates**: the desktop app checks for a new version on start and installs it with one click.
 
 ## Download
 
-Get the installer from the [latest release](../../releases/latest). Windows x64 is the main build; macOS, Linux and an Android preview are built when the release workflow runs. After installing once, updates arrive inside the app.
+Get the installer from the [latest release](../../releases/latest): Windows x64, a universal macOS DMG, Linux DEB and AppImage, and an Android APK. After installing once, updates arrive inside the app.
 
 ## Get started
 
@@ -38,7 +63,9 @@ Discovery and **Rating Review** share the same menus for anime and manga. Choose
 
 - **AniList**. In [AniList developer settings](https://anilist.co/settings/developer), register a client with `https://anilist.co/api/v2/oauth/pin` as its redirect URL. In AniRecall, open **Accounts → Sign in to AniList**, enter the client ID, authorize in your browser and paste the returned token.
 - **MyAnimeList**. Register a public client under [MyAnimeList API configuration](https://myanimelist.net/apiconfig) with `http://localhost:42873/callback` as its redirect URL. In AniRecall, enter its client ID and connect in your browser. MyAnimeList’s OAuth flow requires compatible client registration.
-- **Android preview**. Public AniList import and local review workspaces are available in the Android source target. Account authentication and provider writes are desktop features in this release. The workflow produces a debug-signed APK for sideloading and testing.
+- **Kitsu**. In **Accounts**, type your Kitsu username and choose **Import Kitsu list**. Your library must be public.
+- **Simkl** (desktop). Create a free app in [Simkl developer settings](https://simkl.com/settings/developer/) (any redirect URL works, for example `urn:ietf:wg:oauth:2.0:oob`), paste its client ID in **Accounts → Simkl**, and enter the short code Simkl shows you.
+- **Android**. Public AniList import and local review workspaces are available in the Android source target. Account authentication and provider writes are desktop features in this release. The workflow produces a debug-signed APK for sideloading and testing.
 
 AniRecall stores desktop credentials in the platform credential store. On Linux, a running Secret Service such as GNOME Keyring or KWallet with Secret Service support is required for account sign-in. The app ships with no client secrets or personal library. Older builds without a saved account record may require reconnecting your original provider before refreshing.
 
@@ -66,6 +93,8 @@ npm run tauri -- android build --apk --debug --target aarch64
 ## License and artwork
 
 Source code is [MIT licensed](LICENSE). The bundled character is FALLiNG_AiR’s [Visual Novel Character Sprite](https://opengameart.org/content/visual-novel-character-sprite), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The background is Utagawa Hiroshige’s public-domain [A Snowy Evening at Kanbara Station](https://www.metmuseum.org/art/collection/search/36937). Catalogue artwork comes from the providers at runtime.
+
+Found a bug or have an idea? [Open an issue](../../issues/new/choose). Translations live in [`src/i18n.ts`](src/i18n.ts); pull requests with fixes are welcome.
 
 See the [privacy notice](PRIVACY.md), [AniList API terms](https://docs.anilist.co/guide/terms-of-use) and [MyAnimeList API agreement](https://myanimelist.net/static/apiagreement.html). AniRecall is a companion to users’ existing lists and has no hosted backend or shared catalogue mirror.
 
