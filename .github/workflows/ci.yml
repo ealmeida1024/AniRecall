@@ -1,0 +1,34 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # Windows runner: the UI check drives the preinstalled Microsoft Edge.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests
+        run: npx vitest run
+      - name: Build
+        run: npx vite build
+      - name: UI check (desktop width)
+        run: node tools/qa/library-redesign-qa.cjs
+        env:
+          ANIRECALL_QA_WIDTH: "1180"
+      - name: UI check (phone width)
+        run: node tools/qa/library-redesign-qa.cjs
+        env:
+          ANIRECALL_QA_WIDTH: "430"

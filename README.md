@@ -56,14 +56,25 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 
 Open the [latest release](../../releases/latest) and pick the file for your device:
 
-| Your device | File |
-|---|---|
-| Windows | `AniRecall_Windows_<version>.exe` |
-| Mac | `AniRecall_Mac_<version>.dmg` |
-| Linux | `AniRecall_Linux_<version>.AppImage` (or `.deb` for Ubuntu/Debian) |
-| Android | `AniRecall_Android_<version>.apk` |
+| Your device | File | Good to know |
+|---|---|---|
+| Windows | `AniRecall_Windows_<version>.exe` | Full app. Updates install from inside the app. |
+| Mac | `AniRecall_Mac_<version>.dmg` | Full app. Download new versions by hand for now. |
+| Linux | `AniRecall_Linux_<version>.AppImage` | Full app. Updates install from inside the app. |
+| Linux (Ubuntu/Debian) | `AniRecall_Linux_<version>.deb` | Full app. Download new versions by hand. |
+| Android | `AniRecall_Android_<version>.apk` | Import a public AniList or Kitsu list and review it on your phone. Signing in and syncing changes back need the desktop app. |
 
-After installing once, updates arrive inside the app. (`latest.json` is for the auto-updater; you don't need it.)
+`latest.json` on the release page is for the auto-updater; you don't need it.
+
+### "Unknown publisher" warnings
+
+AniRecall isn't code-signed with a paid certificate yet, so your system may warn you the first time:
+
+- **Windows:** "Windows protected your PC" → click **More info** → **Run anyway**.
+- **Mac:** right-click the app → **Open** → **Open**. Or allow it under System Settings → Privacy & Security.
+- **Android:** allow installing from your browser or file manager when asked.
+
+The source code is all here, and every release is built by GitHub Actions from this repository.
 
 ## Get started
 
