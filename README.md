@@ -1,8 +1,30 @@
 # AniRecall
 
-AniRecall is an unofficial, open-source companion for anime and manga libraries. Rediscover titles, review unrated entries, and preview changes before syncing to AniList or MyAnimeList.
+<img src="public/brand/mark.svg" width="72" align="right" alt="AniRecall logo">
 
-**Downloads.** The [latest release](../../releases/latest) provides a Windows x64 installer, a universal macOS DMG, Linux x64 DEB and AppImage packages, and an Android arm64 preview APK.
+**Find the anime and manga you forgot to add to your list.**
+
+AniRecall is a free, open-source desktop app for [AniList](https://anilist.co) and [MyAnimeList](https://myanimelist.net) users. If your list is missing half the shows you watched years ago, AniRecall shows you likely candidates one at a time, and you sort them in a couple of seconds each: watched, never watched, watching, plan to watch, dropped, or skip. Nothing is sent to your account until you preview the changes and confirm.
+
+It's unofficial and has no server: your library, reviews and ratings stay on your computer.
+
+## What it does
+
+- **Smart Discovery** suggests titles you probably saw, based on your list, and explains why each one appeared.
+- **Based on Your Taste** ranks suggestions by your scores, genres, tags and the seasons you watched most.
+- **Franchise Recovery** finds sequels, films, OVAs and spin-offs of series already on your list, without assuming you saw the whole franchise.
+- **Grid Discovery** shows a page of covers at once, filterable by genre, format, studio and year.
+- **Season / Release Explorer**, **Catalogue Search**, **Memory Challenge**, **Speed Run** and **Deep Recovery** offer other ways to jog your memory.
+- **Rating Review** walks through every unrated entry on your list (completed, paused, dropped and so on) so you can score them 1 to 10.
+- **Pending Sync** previews every change before it's written to AniList or MyAnimeList, and the sync log lets you undo.
+- **Anime and manga** have separate reviews, ratings, filters and history.
+- **Keyboard-first**: number keys pick an answer, → skips, ↓ blacklists, ← or Backspace goes back. Undo works several steps deep.
+- **Five themes** (dark and light manga-page styles), window size presets including a phone layout, and reduced-motion support.
+- **Automatic updates**: the desktop app checks for a new version on start and installs it with one click.
+
+## Download
+
+Get the installer from the [latest release](../../releases/latest). Windows x64 is the main build; macOS, Linux and an Android preview are built when the release workflow runs. After installing once, updates arrive inside the app.
 
 ## Get started
 
@@ -39,7 +61,7 @@ npm run tauri -- icon app-icon.png
 npm run tauri -- android build --apk --debug --target aarch64
 ```
 
-GitHub Actions can build all four platforms. A `vX.Y.Z` tag publishes the installers after the platform builds pass. An optional read-only AniList test accepts a public profile through `VITE_ANIRECALL_TEST_PROFILE`. Mock tests exercise writes without changing a live account.
+**Releases and updates.** Release builds are signed for the in-app updater. Locally, `node tools/build-release.cjs` reads the signing key from `~/.tauri/anirecall-updater.key` and writes the installer, its `.sig` and `latest.json` to `releases/v<version>/`; upload all three to the GitHub release. GitHub Actions can build all four platforms. A `vX.Y.Z` tag publishes the installers after the platform builds pass. An optional read-only AniList test accepts a public profile through `VITE_ANIRECALL_TEST_PROFILE`. Mock tests exercise writes without changing a live account.
 
 ## License and artwork
 
@@ -47,4 +69,4 @@ Source code is [MIT licensed](LICENSE). The bundled character is FALLiNG_AiR’s
 
 See the [privacy notice](PRIVACY.md), [AniList API terms](https://docs.anilist.co/guide/terms-of-use) and [MyAnimeList API agreement](https://myanimelist.net/static/apiagreement.html). AniRecall is a companion to users’ existing lists and has no hosted backend or shared catalogue mirror.
 
-The library chooser displays banners for *Frieren: Beyond Journey’s End* and *DAN DA DAN* from the AniList CDN. The bundled manga collage uses cropped and reassembled panels from [Touristship Manga](https://note.com/mizn/n/n42bd062e7a63). Original work by Takashi Mizuno, Art by Hana Matsuoka. © Takashi Mizuno, Hana Matsuoka 2024. The collage is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source Sans 3, Bitter and Barlow Condensed are distributed under the SIL Open Font License. Copies of the font licenses are in [public/brand](public/brand).
+The library chooser displays banners for *Frieren: Beyond Journey’s End* and *DAN DA DAN* from the AniList CDN. The Manga panel uses a manga collage supplied by the project owner. Source Sans 3, Bitter and Barlow Condensed are distributed under the SIL Open Font License. Copies of the font licenses are in [public/brand](public/brand).

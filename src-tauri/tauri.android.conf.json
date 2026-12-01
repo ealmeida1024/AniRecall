@@ -6,5 +6,8 @@
         "title": "AniRecall"
       }
     ]
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false
   }
 }

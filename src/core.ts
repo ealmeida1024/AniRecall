@@ -149,11 +149,11 @@ export function includesDiscoveryFormat(
 }
 
 export const mangaThemes = {
-  ink: "Ink · Dark",
-  paper: "Paper · Light",
-  slate: "Blue Slate",
-  sepia: "Soft Sepia",
-  moss: "Moss",
+  ink: "Ink (dark)",
+  paper: "Paper (light)",
+  slate: "Slate (dark)",
+  sepia: "Sepia (light)",
+  moss: "Moss (light)",
 } as const;
 export type MangaTheme = keyof typeof mangaThemes;
 

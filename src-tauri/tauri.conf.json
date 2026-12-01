@@ -1,6 +1,6 @@
 {
   "productName": "AniRecall",
-  "version": "0.4.2",
+  "version": "0.4.5",
   "identifier": "com.anirecall.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -27,7 +27,9 @@
       "capabilities": [
         {
           "identifier": "main",
-          "windows": ["main"],
+          "windows": [
+            "main"
+          ],
           "permissions": [
             "core:default",
             "core:window:allow-start-dragging",
@@ -38,15 +40,58 @@
             {
               "identifier": "opener:allow-open-url",
               "allow": [
-                { "url": "https://anilist.co/**" },
-                { "url": "https://myanimelist.net/apiconfig" },
-                { "url": "https://paypal.me/akamephuu" }
+                {
+                  "url": "https://anilist.co/**"
+                },
+                {
+                  "url": "https://myanimelist.net/apiconfig"
+                },
+                {
+                  "url": "https://paypal.me/akamephuu"
+                }
               ]
             }
+          ]
+        },
+        {
+          "identifier": "desktop-updates",
+          "windows": [
+            "main"
+          ],
+          "platforms": [
+            "windows",
+            "macOS",
+            "linux"
+          ],
+          "permissions": [
+            "updater:default",
+            "process:allow-restart"
           ]
         }
       ]
     }
   },
-  "bundle": { "active": true, "targets": "all", "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": true,
+    "windows": {}
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYwM0U1NDQ4ODg1RjdGN0EKUldSNmYxK0lTRlErWUY2VEtWWTI5S05HSVJWbExFNjdNakN4cms4MHJ2NTA1NXdpNitxT1Z3NWIK",
+      "endpoints": [
+        "https://github.com/ealmeida1024/AniRecall/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }

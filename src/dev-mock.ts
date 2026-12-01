@@ -1,0 +1,52 @@
+// Dev-only mocked AniList for design QA. Loaded only by `vite dev` with `?mock` in the URL.
+// Writes (mutations) are always refused, so no account can be touched.
+type Kind = "ANIME" | "MANGA";
+const synopsis =
+  "Heroes travel across a ruined continent to recover what was lost, meeting rivals, mentors and a girl who remembers the old world. ";
+
+function media(type: Kind, id: number, romaji: string, genres: string[], english: string | null = null, banner = true) {
+  return {
+    id, idMal: null, type, genres,
+    title: { romaji, english, native: null, userPreferred: romaji },
+    synonyms: [], tags: [{ name: "Shounen", rank: 80, isMediaSpoiler: false }],
+    format: type === "MANGA" ? "MANGA" : "TV", status: "FINISHED",
+    popularity: 9000 - id, averageScore: 78, meanScore: 78,
+    episodes: type === "ANIME" ? 12 : null, chapters: type === "MANGA" ? 40 : null, volumes: null,
+    season: "SPRING", seasonYear: 2020 + (id % 5), startDate: { year: 2020 + (id % 5), month: 4, day: 1 },
+    description: synopsis.repeat(4),
+    coverImage: { large: "/brand/kanbara.jpg", extraLarge: "/brand/kanbara.jpg", medium: "/brand/kanbara.jpg", color: "#444" },
+    bannerImage: banner ? "/brand/library-manga.jpg" : null,
+    relations: { edges: [] }, characters: { edges: [], nodes: [] }, recommendations: { nodes: [] },
+    isAdult: false, countryOfOrigin: "JP",
+  };
+}
+
+export function installMock() {
+  const real = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes("graphql.anilist.co")) return real(input, init);
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    const q: string = body.query ?? "";
+    if (/\bmutation\b/.test(q)) return new Response("{}", { status: 403 });
+    const kind: Kind = (q + JSON.stringify(body.variables ?? {})).includes("MANGA") ? "MANGA" : "ANIME";
+    const L = kind === "MANGA" ? "Manga" : "Anime";
+    const entries = ["Owned completed", "Owned dropped", "Owned paused"].map((n, i) => ({
+      id: 100 + i, mediaId: i + 1, status: ["COMPLETED", "DROPPED", "PAUSED"][i],
+      score: 0, score100: 0, progress: 1, media: media(kind, i + 1, `${L} ${n}`, ["Action"]),
+    }));
+    const items = [
+      media(kind, 12, "Sousou no Frieren: The Very Long Journey of the Elf Mage", ["Adventure", "Drama", "Fantasy"], "Frieren: Beyond Journey's End"),
+      media(kind, 13, `${L} Fantasy`, ["Fantasy", "Sci-Fi"], null, false),
+      media(kind, 14, `${L} Romance`, ["Romance"]),
+      media(kind, 15, "Dandadan", ["Comedy", "Supernatural"]),
+      ...Array.from({ length: 12 }, (_, i) => media(kind, 20 + i, `${L} catalogue title ${i + 1}`, ["Action", "Mystery"], null, i % 3 !== 0)),
+    ];
+    const data = q.includes("MediaListCollection")
+      ? { User: { id: 42, name: "demo" }, MediaListCollection: { hasNextChunk: false, lists: [{ name: "List", entries }] } }
+      : q.includes("Media(") && !q.includes("Page")
+        ? { Media: items[0] }
+        : { Page: { pageInfo: { hasNextPage: false, total: items.length, currentPage: 1, lastPage: 1 }, media: items } };
+    return new Response(JSON.stringify({ data }), { headers: { "content-type": "application/json" } });
+  };
+}

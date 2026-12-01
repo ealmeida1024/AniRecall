@@ -1,7 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect x="18" y="18" width="476" height="476" rx="90" fill="#d54d2e"/>
-  <path d="M143 115h203a15 15 0 0 1 15 15v220H147a25 25 0 0 0 0 50h208" fill="none" stroke="#fff8e9" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M122 374V143a28 28 0 0 1 28-28M183 112v236M225 224l69-48v96z" fill="none" stroke="#fff8e9" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M292 115v82l-20-11-19 11v-82z" fill="#fff8e9"/>
-  <path d="M148 375h177" stroke="#f6b78d" stroke-width="9" stroke-linecap="round"/>
+  <defs>
+    <pattern id="tone" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="14" cy="14" r="6.5" fill="#161616"/>
+    </pattern>
+    <clipPath id="big"><path d="M80 80h352v210L80 250z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="56" fill="#161616"/>
+  <!-- big panel: red spot cropped by the slanted gutter -->
+  <path d="M80 80h352v210L80 250z" fill="#fbfaf7"/>
+  <g clip-path="url(#big)">
+    <circle cx="300" cy="230" r="118" fill="#d42a1f"/>
+    <path d="M80 80h150v170H80z" fill="url(#tone)"/>
+  </g>
+  <!-- lower panels on the same diagonal rhythm -->
+  <path d="M80 278l152 17-30 137H80z" fill="#fbfaf7"/>
+  <path d="M256 298l176 20v114H228z" fill="#fbfaf7"/>
 </svg>
