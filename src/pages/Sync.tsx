@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { title } from "../core";
 import { statusName, ep } from "../shared";
 import type { AppCtx } from "../useAppState";
@@ -12,7 +13,7 @@ export function PendingSync({ ctx }: { ctx: AppCtx }) {
                   Every title is checked on {providerName} before it is added.
                 </p>
                 {!token && (
-                  <p>{"Connect your account in Accounts to synchronize."}</p>
+                  <p>{t("Connect your account in Accounts to synchronize.")}</p>
                 )}
                 {queue.map((r) => (
                   <div className="row" key={r.media.id}>
@@ -39,11 +40,11 @@ export function PendingSync({ ctx }: { ctx: AppCtx }) {
                   disabled={!token || !ready || !queue.length || !!busy}
                   onClick={() => setConfirm("sync")}
                 >
-                  {"Review confirmation"}
+                  {t("Review confirmation")}
                 </button>
               </section>
               <section className="panel">
-                <h2>{"Sync log"}</h2>
+                <h2>{t("Sync log")}</h2>
                 {local.audit.length === 0 && (
                   <p className="empty">
                     Nothing synced yet. Titles you sync appear here, and you

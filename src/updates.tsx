@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // In-app updates (desktop only). Checks GitHub's latest release a few seconds after start,
 // and again when Settings asks. The update is signature-checked by the Tauri updater plugin.
 import { useEffect, useRef, useState } from "react";
@@ -81,7 +82,7 @@ export function UpdateBanner() {
       {phase.kind === "checking" && (
         <p><RefreshCw size={16} className="spin" aria-hidden="true" /> Checking for updates…</p>
       )}
-      {phase.kind === "latest" && (<><p>AniRecall is up to date.</p>{close}</>)}
+      {phase.kind === "latest" && (<><p>{t("AniRecall is up to date.")}</p>{close}</>)}
       {phase.kind === "error" && (<><p>Couldn't update: {phase.message}</p>{close}</>)}
       {phase.kind === "available" && (
         <>
@@ -89,9 +90,9 @@ export function UpdateBanner() {
             <strong>Version {phase.update.version} is ready.</strong> Your reviews and settings stay as they are.
           </p>
           <button type="button" className="primary" onClick={() => void install(phase.update)}>
-            <Download size={16} aria-hidden="true" /> Install and restart
+            <Download size={16} aria-hidden="true" /> {t("Install and restart")}
           </button>
-          <button type="button" onClick={() => setHidden(true)}>Later</button>
+          <button type="button" onClick={() => setHidden(true)}>{t("Later")}</button>
         </>
       )}
       {phase.kind === "downloading" && (

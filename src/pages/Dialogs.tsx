@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Film } from "lucide-react";
 import { title } from "../core";
 import { Modal, nav, cleanSynopsis } from "../shared";
@@ -32,7 +33,7 @@ export function ChooseMediaDialog({ ctx }: { ctx: AppCtx }) {
               labelledBy="library-dialog-title"
               hideCancel
             >
-              <h2 id="library-dialog-title">Choose a library</h2>
+              <h2 id="library-dialog-title">{t("Choose a library")}</h2>
               <p>{nav.find(([key]) => key === chooseMediaFor)?.[1]}</p>
               <div className="library-panels">
                 <button type="button" className="library-panel"
@@ -43,14 +44,14 @@ export function ChooseMediaDialog({ ctx }: { ctx: AppCtx }) {
                     <img loading="lazy" decoding="async" src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/171018-SpwPNAduszXl.jpg" alt=""
                       onError={(event) => { event.currentTarget.hidden = true; }} />
                   </span>
-                  <span className="library-panel-label">Anime</span>
+                  <span className="library-panel-label">{t("Anime")}</span>
                 </button>
                 <button type="button" className="library-panel"
                   onClick={() => selectMediaKind("MANGA", chooseMediaFor!)}>
                   <span className="library-panel-art library-print" aria-hidden="true">
                     <img decoding="async" src="/brand/library-manga.jpg" alt="" />
                   </span>
-                  <span className="library-panel-label">Manga</span>
+                  <span className="library-panel-label">{t("Manga")}</span>
                 </button>
               </div>
             </Modal>
@@ -61,7 +62,7 @@ export function ReviewHistoryDialog({ ctx }: { ctx: AppCtx }) {
   const { busy, count, setHistoryOpen, history, undo } = ctx;
   return (
     <Modal onClose={() => setHistoryOpen(false)}>
-              <h2>Review history</h2>
+              <h2>{t("Review history")}</h2>
               <p>
                 Choose a title to undo it and the unsynced decisions made after
                 it.
@@ -93,7 +94,7 @@ export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
                 tabIndex={0}
                 aria-label="Title details"
               >
-                <h3>Synopsis</h3>
+                <h3>{t("Synopsis")}</h3>
                 <div className="full-synopsis">
                   {cleanSynopsis(
                     detailMedia?.id === detailsOpen!.id
@@ -118,7 +119,7 @@ export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
                           <span key={tag.name}>{tag.name}</span>
                         ))}
                     </div>
-                    <h3>Characters</h3>
+                    <h3>{t("Characters")}</h3>
                     {detailMedia.characters?.nodes.length ? (
                       <div className="character-portraits">
                         {detailMedia.characters.nodes.map(
@@ -204,7 +205,7 @@ export function ConfirmDialog({ ctx }: { ctx: AppCtx }) {
                   void (confirm === "sync" ? sync() : undoRemote(confirm as number))
                 }
               >
-                {"Confirm"}
+                {t("Confirm")}
               </button>
             </Modal>
   );

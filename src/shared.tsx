@@ -2,6 +2,7 @@ import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Aperture, ArrowRight, Ban, BookmarkPlus, CircleMinus, Play, Square, UserCircle, Archive, BarChart3, Calendar, Check, Compass, Grid2X2, House, Layers, Heart, Settings2, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { discoveryFormats, type DiscoveryFormat, title, type Media, type Status } from "./core";
+import { getTitlePreference } from "./core";
 
 
 export const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -192,7 +193,11 @@ export function reviewTitleVariants(media: Media) {
       length: Array.from(value.replace(/\s/g, "")).length,
     }))
     .sort((a, b) => a.length - b.length);
-  const primary = ordered[0]?.value ?? "Untitled anime";
+  const pref = getTitlePreference();
+  const preferred =
+    pref === "english" ? media.title.english?.trim() : pref === "romaji" ? media.title.romaji?.trim() : undefined;
+  const primary =
+    (preferred && variants.includes(preferred) ? preferred : ordered[0]?.value) ?? "Untitled anime";
   return { primary, alternate: variants.find((value) => value !== primary) };
 }
 

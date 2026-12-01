@@ -48,6 +48,15 @@
                 },
                 {
                   "url": "https://paypal.me/akamephuu"
+                },
+                {
+                  "url": "https://simkl.com/**"
+                },
+                {
+                  "url": "https://simkl.com/settings/developer/**"
+                },
+                {
+                  "url": "https://kitsu.app/**"
                 }
               ]
             }

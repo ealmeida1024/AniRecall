@@ -1,9 +1,10 @@
+import { t } from "../i18n";
 import { ChevronRight, Compass, Layers } from "lucide-react";
 import { statuses } from "../core";
 import type { AppCtx } from "../useAppState";
 
 export function Home({ ctx }: { ctx: AppCtx }) {
-  const { manga, mediaNoun, statusLabel, ready, busy, size, snapshot, entries, summary, pickPage, refreshButton, canDiscover } = ctx;
+  const { manga, mediaNoun, statusLabel, ready, busy, size, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go } = ctx;
   return (
     <>
               <section className="hero">
@@ -23,14 +24,14 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 </div>
                 <div className="hero-copy">
                   <h2>
-                    Find the {mediaNoun}
+                    {t(manga ? "Find the manga" : "Find the anime")}
                     <br />
-                    you remember.
+                    {t("you remember.")}
                   </h2>
                   <p>
                     {manga
-                      ? "Recover series, spin-offs and stories missing from your reading list."
-                      : "Recover seasons, films and stories missing from your list."}
+                      ? t("Recover series, spin-offs and stories missing from your reading list.")
+                      : t("Recover seasons, films and stories missing from your list.")}
                   </p>
                   <div className="actions">
                     <button
@@ -39,7 +40,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                       onClick={() => pickPage("franchise")}
                     >
                       <Layers size={18} />
-                      {"Recover franchises"}
+                      {t("Recover franchises")}
                       <ChevronRight size={16} />
                     </button>
                     <button
@@ -47,31 +48,63 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                       onClick={() => pickPage("smart")}
                     >
                       <Compass size={17} />
-                      {"Discover " + mediaNoun}
+                      {t(manga ? "Discover manga" : "Discover anime")}
                     </button>
                   </div>
                 </div>
               </section>
               {!ready && (
                 <section className="panel onboarding">
-                  <h2>{"Your list comes first"}</h2>
+                  <h2>{t("Your list comes first")}</h2>
                   <p>
-                    {"Import or sign in to your library to unlock discovery."}
+                    {t("Import or sign in to your library to unlock discovery.")}
                   </p>
                   {!busy && <div className="actions">{refreshButton}</div>}
+                  <details className="setup-guide">
+                    <summary>{t("Show me how to set it up")}</summary>
+                    <ol>
+                      <li>
+                        <strong>Quickest:</strong> open <em>{t("Accounts")}</em>, type
+                        your AniList or Kitsu username and choose Import. Your
+                        list must be public. This takes under a minute and
+                        lets you review everything, but not sync.
+                      </li>
+                      <li>
+                        <strong>To sync changes back:</strong> in Accounts,
+                        open <em>{t("Sign in to AniList")}</em> (or MyAnimeList),
+                        create a free app on the site using the link shown,
+                        paste its client ID and approve in your browser.
+                      </li>
+                      <li>
+                        <strong>Simkl:</strong> create a free app in Simkl
+                        developer settings, paste its client ID in Accounts,
+                        and enter the short code Simkl shows you.
+                      </li>
+                      <li>
+                        Then pick <em>{t("Smart Discovery")}</em> and answer one title
+                        at a time. Nothing is sent to your account until you
+                        open <em>{t("Pending Sync")}</em> and confirm.
+                      </li>
+                    </ol>
+                    <div className="actions">
+                      <button type="button" onClick={() => go("accounts")}>
+                        {t("Open Accounts")}
+                      </button>
+                    </div>
+                  </details>
                 </section>
               )}
               {ready && <div className="metrics">
                 {summary.map(([s, n]) => (
                   <div className="panel" key={s}>
-                    <small>{s}</small>
+                    <small>{t(String(s))}</small>
                     <strong>{n}</strong>
                   </div>
                 ))}
               </div>}
               {snapshot && (
                 <section className="panel">
-                  <h2>{"Last complete import"}</h2>
+                  <h2>{t("Last complete import")}</h2>
                   <p>{new Date(snapshot.at).toLocaleString("en-GB")}</p>
                   <div className="chips">
                     {statuses.map((s) => (

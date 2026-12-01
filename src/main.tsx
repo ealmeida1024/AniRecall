@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { lazy, Suspense } from "react";
 import "@fontsource-variable/source-sans-3/wght.css";
 import "@fontsource-variable/bitter/wght.css";
@@ -24,7 +25,7 @@ import { BlacklistDialog, ChooseMediaDialog, ReviewHistoryDialog, DetailsDialog,
 
 function App() {
   const ctx = useAppState();
-  const { local, kind, manga, state, reducedMotion, animate, page, windowPreset, contentArea, starting, ready, busy, err, notice, count, size, detailsOpen, historyOpen, setHistoryOpen, ratingConfirm, chooseMediaFor, rewound, blacklistTarget, confirm, update, task, history, previous, entries, card, go, selectMediaKind, ratings, sync, refreshButton, canDiscover, showReviewHistory, previousButton, feature, top, theme, inlineReviewBar, navigation, heading } = ctx;
+  const { local, kind, manga, state, reducedMotion, animate, page, windowPreset, contentArea, starting, ready, busy, err, notice, count, size, detailsOpen, historyOpen, setHistoryOpen, ratingConfirm, chooseMediaFor, rewound, blacklistTarget, confirm, update, task, history, previous, entries, card, go, selectMediaKind, ratings, sync, refreshButton, canDiscover, showReviewHistory, previousButton, feature, top, theme, themeChoice, inlineReviewBar, navigation, heading } = ctx;
 
   return (
     <MotionConfig reducedMotion={local.motion ? "user" : "always"}>
@@ -49,16 +50,17 @@ function App() {
             <div className="caption-drag" data-tauri-drag-region />
           )}
           <label className="theme-menu">
-            <span>Theme</span>
+            <span>{t("Theme")}</span>
             <select
               aria-label="Theme"
-              value={theme}
+              value={themeChoice}
               disabled={!!busy}
               onChange={(event) => {
-                const theme = event.target.value as MangaTheme;
+                const theme = event.target.value as MangaTheme | "system";
                 void task("", () => update({ ...state.current, theme }));
               }}
             >
+              <option value="system">{t("Match system")}</option>
               {Object.entries(mangaThemes).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -119,7 +121,7 @@ function App() {
         <main hidden={starting} ref={contentArea} data-page={page}>
           <header>
             <h1>
-              {manga && page === "season" ? "Release Explorer" : heading[1]}
+              {t(manga && page === "season" ? "Release Explorer" : heading[1])}
             </h1>
             <div className="header-tools" hidden={page === "settings" || (page === "home" && !ready)}>
               {(modes.includes(page) ||
@@ -135,8 +137,8 @@ function App() {
                     selectMediaKind(event.target.value as MediaKind, page)
                   }
                 >
-                  <option value="ANIME">Anime</option>
-                  <option value="MANGA">Manga</option>
+                  <option value="ANIME">{t("Anime")}</option>
+                  <option value="MANGA">{t("Manga")}</option>
                 </select>
               )}
               {showReviewHistory && !inlineReviewBar && previousButton}
@@ -145,7 +147,7 @@ function App() {
                   disabled={!previous || !!busy}
                   onClick={() => setHistoryOpen(true)}
                 >
-                  Review history
+                  {t("Review history")}
                 </button>
               )}
               {refreshButton}
@@ -172,15 +174,38 @@ function App() {
             )}
           </div>
           {err && (
-            <p className="message error" role="alert">
-              {err}
-            </p>
+            <div className="message error" role="alert">
+              <p>{err}</p>
+              <button
+                type="button"
+                onClick={() =>
+                  void navigator.clipboard.writeText(
+                    [
+                      "AniRecall " + __APP_VERSION__,
+                      "Page: " + page,
+                      "Platform: " + navigator.userAgent,
+                      "Time: " + new Date().toISOString(),
+                      "Error: " + err,
+                    ].join("\n"),
+                  )
+                }
+              >
+                {t("Copy error details")}
+              </button>
+              <a
+                href="https://github.com/ealmeida1024/AniRecall/issues/new?template=bug.yml"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("Report it on GitHub")}
+              </a>
+            </div>
           )}
           {page === "home" && <Home ctx={ctx} />}
           {modes.includes(page) && !canDiscover && (
             <section className="panel">
-              <h2>{"Your list is not ready"}</h2>
-              <p>Connect or import a library before reviewing titles.</p>
+              <h2>{t("Your list is not ready")}</h2>
+              <p>{t("Connect or import a library before reviewing titles.")}</p>
               {refreshButton}
             </section>
           )}

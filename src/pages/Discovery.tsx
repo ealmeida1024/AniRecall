@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Clock3, SlidersHorizontal } from "lucide-react";
 import { discoveryFormats, date, groupFranchises, relationName, title } from "../core";
 import { seasonLabels, releaseYears, allFormats, tvOnly, autoBrowseModes } from "../shared";
@@ -33,7 +34,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                       )
                     }
                   >
-                    <option value="">Any year</option>
+                    <option value="">{t("Any year")}</option>
                     {releaseYears.map((year) => (
                       <option key={year} value={year}>
                         {year}
@@ -55,7 +56,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                         )
                       }
                     >
-                      <option value="">Any season</option>
+                      <option value="">{t("Any season")}</option>
                       {Object.entries(seasonLabels).map(([id, label]) => (
                         <option key={id} value={id}>
                           {label}
@@ -66,7 +67,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                 )}
               </div>
               <fieldset className="format-options genre-priorities" disabled={!!busy}>
-                <legend>Genre priority</legend>
+                <legend>{t("Genre priority")}</legend>
                 <p>Choose genres in order of preference. Other genres still appear.</p>
                 {["Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy", "Horror",
                   "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance",
@@ -84,7 +85,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                     </label>
                   );
                 })}
-                {!!genrePriorities?.length && <button type="button" onClick={() => void changeGenrePriorities([])}>Clear priorities</button>}
+                {!!genrePriorities?.length && <button type="button" onClick={() => void changeGenrePriorities([])}>{t("Clear priorities")}</button>}
               </fieldset>
               <fieldset className="format-options" disabled={!!busy}>
                 <legend>
@@ -158,7 +159,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                       className="primary"
                       disabled={!!busy || !lookupText.trim()}
                     >
-                      Search
+                      {t("Search")}
                     </button>
                   </form>
                   {lookupResults && (
@@ -233,7 +234,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                   }}
                 >
                   <label>
-                    {"Genre"}
+                    {t("Genre")}
                     <select
                       value={genre}
                       onChange={(e) => setGenre(e.target.value)}
@@ -247,7 +248,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                     </select>
                   </label>
                   <label>
-                    {"Format"}
+                    {t("Format")}
                     <select
                       value={format}
                       onChange={(e) => setFormat(e.target.value)}
@@ -264,7 +265,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                   </label>
                   {!manga && (
                     <label>
-                      {"Studio"}
+                      {t("Studio")}
                       <input
                         value={studio}
                         onChange={(e) => setStudio(e.target.value)}
@@ -272,17 +273,17 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                     </label>
                   )}
                   <label>
-                    {"Sort"}
+                    {t("Sort")}
                     <select
                       value={popular ? "pop" : "date"}
                       onChange={(e) => setPopular(e.target.value === "pop")}
                     >
-                      <option value="pop">{"Popularity"}</option>
+                      <option value="pop">{t("Popularity")}</option>
                       <option value="date">{"Most recent"}</option>
                     </select>
                   </label>
                   <button className="primary" disabled={!!busy}>
-                    {"Search"}
+                    {t("Search")}
                   </button>
                 </form>
               )}
@@ -381,7 +382,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
               )}
               {page === "grid" && (
                 <label className="inline">
-                  {"Covers per page"}
+                  {t("Covers per page")}
                   <select
                     value={size}
                     onChange={(e) => {
@@ -513,7 +514,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
               <div className="actions discovery-footer">
                 {(page === "smart" || page === "taste") &&
                   listButton(
-                    "Find recommendations",
+                    t("Find recommendations"),
                     () => void fetchRecommendations(),
                   )}
                 {[
@@ -531,13 +532,13 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                       disabled={!!busy || prefetching}
                       onClick={() => void fetchCatalog()}
                     >
-                      Find more titles
+                      {t("Find more titles")}
                     </button>
                   )}
                 {autoBrowseModes.includes(page) &&
                   !current &&
                   !busy &&
-                  listButton("Search AniList", () => go("lookup"))}
+                  listButton(t("Search AniList"), () => go("lookup"))}
               </div>
             </>
   );

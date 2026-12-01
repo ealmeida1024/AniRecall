@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Trophy } from "lucide-react";
 import type { AppCtx } from "../useAppState";
 
@@ -19,7 +20,7 @@ export function Achievements({ ctx }: { ctx: AppCtx }) {
               </section>
               {local.daily && (
                 <section className="panel">
-                  <h2>Daily challenge</h2>
+                  <h2>{t("Daily challenge")}</h2>
                   <p>
                     Review five {mediaNoun} titles today. Any answer counts.
                   </p>

@@ -69,12 +69,16 @@ export type Entry = {
   groups: string[];
   providerData?: Record<string, unknown>;
 };
-export type Provider = "anilist" | "mal";
+export type Provider = "anilist" | "mal" | "kitsu" | "simkl";
+/** Providers AniRecall can import from but never writes to. */
+export const importOnly = (p?: Provider) => p === "kitsu" || p === "simkl";
 export type Account = {
   provider: Provider;
   id: number;
   name: string;
   credential?: string;
+  /** Simkl app client ID (public, user-registered). */
+  clientId?: string;
 };
 export const accountKey = (account: Account, kind: MediaKind = "ANIME") =>
   account.provider + ":" + account.id + (kind === "MANGA" ? ":manga" : "");
@@ -177,7 +181,12 @@ export function windowPresetSize(
 
 export type Local = {
   windowPreset?: WindowPreset;
-  theme?: MangaTheme;
+  /** A theme id, or "system" to follow Windows/OS light or dark mode. */
+  theme?: MangaTheme | "system";
+  /** Interface language code; undefined follows the system language. */
+  language?: string;
+  /** Which title to show first: shortest, English, or Japanese in romaji. */
+  titleLanguage?: TitleLanguage;
   releaseYear?: number;
   releaseSeason?: string;
   account?: Account;
@@ -271,7 +280,16 @@ export function rewindReviews(current: Local, index: number) {
   return { result, media, mode: target.mode, count };
 }
 
-export const title = (m: Media) => m.title.english || m.title.romaji;
+export type TitleLanguage = "shortest" | "english" | "romaji";
+let titlePreference: TitleLanguage = "shortest";
+export const setTitlePreference = (value?: TitleLanguage) => {
+  titlePreference = value ?? "shortest";
+};
+export const getTitlePreference = () => titlePreference;
+export const title = (m: Media) =>
+  titlePreference === "romaji"
+    ? m.title.romaji || m.title.english
+    : m.title.english || m.title.romaji;
 export const released = (m: Media) =>
   (m.type === "ANIME" || m.type === "MANGA") &&
   ["FINISHED", "RELEASING"].includes(m.status) &&

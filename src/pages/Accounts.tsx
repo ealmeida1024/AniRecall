@@ -1,9 +1,10 @@
+import { t } from "../i18n";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { page, busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, secret, setSecret, selected, task, connectPublic, connectMal, disconnect, account, providerName, summary, current, card, sync, connect, listButton } = ctx;
+  const { page, busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, secret, setSecret, selected, task, connectPublic, connectMal, disconnect, account, providerName, summary, current, card, sync, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (
@@ -12,7 +13,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                   <p>
                     {providerName} · {token ? "Sync enabled" : "Public import"}
                   </p>
-                  {listButton("Sign out", () => void disconnect())}
+                  {listButton(t("Sign out"), () => void disconnect())}
                 </section>
               )}
               <div className="columns">
@@ -30,7 +31,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                     }}
                   >
                     <label>
-                      Public username
+                      {t("Public username")}
                       <input
                         value={publicName}
                         onChange={(e) => setPublicName(e.target.value)}
@@ -39,12 +40,12 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                       />
                     </label>
                     <button disabled={!!busy || !publicName.trim()}>
-                      Import public list
+                      {t("Import public list")}
                     </button>
                   </form>
                   {desktopApp() && (
                     <details className="account-setup">
-                      <summary>Sign in to AniList</summary>
+                      <summary>{t("Sign in to AniList")}</summary>
                       <p>
                         Create your own client in{" "}
                         <button
@@ -63,7 +64,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                       </p>
                       <div className="actions">
                         <label>
-                          Client ID
+                          {t("Client ID")}
                           <input
                             inputMode="numeric"
                             value={client}
@@ -120,7 +121,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                   </p>
                   {desktopApp() ? (
                     <details className="account-setup">
-                      <summary>Sign in to MyAnimeList</summary>
+                      <summary>{t("Sign in to MyAnimeList")}</summary>
                       <p>
                         Register a public client under{" "}
                         <button
@@ -145,7 +146,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                         }}
                       >
                         <label>
-                          Client ID
+                          {t("Client ID")}
                           <input
                             value={malClient}
                             onChange={(e) => setMalClient(e.target.value)}
@@ -166,8 +167,79 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                   )}
                 </section>
               </div>
+              <div className="columns">
+                <section className="panel account-card">
+                  <h2>Kitsu</h2>
+                  <p>
+                    Import a public Kitsu library (anime or manga). Import
+                    only: your reviews stay in AniRecall.
+                  </p>
+                  <form
+                    className="actions"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void connectKitsu();
+                    }}
+                  >
+                    <label>
+                      {t("Kitsu username")}
+                      <input
+                        value={kitsuName}
+                        onChange={(e) => setKitsuName(e.target.value)}
+                        required
+                        maxLength={60}
+                      />
+                    </label>
+                    <button disabled={!!busy || !kitsuName.trim()}>
+                      {t("Import Kitsu list")}
+                    </button>
+                  </form>
+                </section>
+                {desktopApp() && (
+                  <section className="panel account-card">
+                    <h2>Simkl</h2>
+                    <p>
+                      Import your Simkl anime list. Create a free app in{" "}
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() =>
+                          void task("Opening Simkl", () =>
+                            openUrl("https://simkl.com/settings/developer/"),
+                          )
+                        }
+                      >
+                        Simkl developer settings
+                      </button>{" "}
+                      and paste its client ID. Import only.
+                    </p>
+                    <div className="actions">
+                      <label>
+                        {t("Client ID")}
+                        <input
+                          value={simklClient}
+                          onChange={(e) => setSimklClient(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        disabled={!!busy || simklClient.trim().length < 20}
+                        onClick={() => void connectSimkl()}
+                      >
+                        {t("Connect Simkl")}
+                      </button>
+                    </div>
+                    {simklCode && (
+                      <p className="message" role="status">
+                        Enter the code <strong>{simklCode}</strong> on the
+                        Simkl page that just opened. This page continues by
+                        itself.
+                      </p>
+                    )}
+                  </section>
+                )}
+              </div>
               <section className="panel">
-                <h2>Your data</h2>
+                <h2>{t("Your data")}</h2>
                 <p>
                   Credentials are stored in Windows Credential Manager. Reviews
                   and pending changes are stored separately for each account on

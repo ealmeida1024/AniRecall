@@ -1,3 +1,4 @@
+import { t, setLang, detectLang } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, Check, Film, Ellipsis, Heart, RefreshCw } from "lucide-react";
@@ -7,19 +8,22 @@ import { currentMonitor, getCurrentWindow, LogicalSize } from "@tauri-apps/api/w
 import { aniListViewer, credentialGraph, setAniListCredential, switchLocal, browse, detail, fetchDiscoveryBatch, lookupAnime, importList, loadLocal, recommended, saveLocal, saveReviews } from "./api";
 import { reviewWrite, syncAddition, syncRemoval } from "./sync";
 import { addMal, importMal, lookupMal, malLogin, removeMal } from "./mal";
-import { blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
+import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait } from "./providers";
+import { setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
 import { useTaste } from "./useTaste";
 import { applyRating, needsRating } from "./ratings";
 import { donationUrl, desktopApp, autoBrowseModes, nav, Page, modes, reviewActions, seasonLabels, statusName, mangaFormats, animeFormats, allFormats, noRecaps, cleanSynopsis, ReviewArtwork, Backdrop, reviewTitleVariants, FittedTitle } from "./shared";
 
 export function useAppState() {
   const [local, setLocal] = useState<Local>(fresh);
+  setLang(local.language ?? detectLang());
+  setTitlePreference(local.titleLanguage);
   const kind = local.mediaKind ?? "ANIME";
   const manga = kind === "MANGA";
   const mediaNoun = manga ? "manga" : "anime";
   const progressUnit = manga ? "chapters" : "episodes";
   const statusLabel = (status: Status) =>
-    manga
+    t(manga
       ? ((
           {
             CURRENT: "Reading",
@@ -27,7 +31,7 @@ export function useAppState() {
             REPEATING: "Rereading",
           } as Partial<Record<Status, string>>
         )[status] ?? statusName[status])
-      : statusName[status];
+      : statusName[status]);
   const formatKeys = manga ? mangaFormats : animeFormats;
   const state = useRef(local);
   const reducedMotion = useReducedMotion();
@@ -79,6 +83,9 @@ export function useAppState() {
   const [token, setToken] = useState(false);
   const [client, setClient] = useState("");
   const [malClient, setMalClient] = useState("");
+  const [kitsuName, setKitsuName] = useState("");
+  const [simklClient, setSimklClient] = useState("");
+  const [simklCode, setSimklCode] = useState("");
   const [publicName, setPublicName] = useState("");
   const [secret, setSecret] = useState("");
   const [catalog, setCatalog] = useState<Media[]>([]);
@@ -172,7 +179,11 @@ export function useAppState() {
     kind: MediaKind = state.current.mediaKind ?? "ANIME",
   ) {
     const result =
-      active.provider === "mal"
+      active.provider === "kitsu"
+        ? (await importKitsu(active.id, kind, setCount)).snapshot
+        : active.provider === "simkl"
+        ? (await importSimkl(active.clientId ?? "", active.credential ?? "", active.id, setCount)).snapshot
+        : active.provider === "mal"
         ? await importMal(
             active,
             setCount,
@@ -235,6 +246,33 @@ export function useAppState() {
       );
     });
   }
+  async function connectKitsu() {
+    await task("Importing Kitsu library", async () => {
+      const name = kitsuName.trim();
+      if (!name) return;
+      const user = await kitsuUser(name);
+      const kind = state.current.mediaKind ?? "ANIME";
+      const { snapshot, unmatched } = await importKitsu(user.id, kind, setCount);
+      await activateAccount({ provider: "kitsu", id: user.id, name: user.name }, snapshot, false);
+      if (unmatched) setNotice(`${unmatched} Kitsu titles had no AniList match and were left out.`);
+    });
+  }
+  async function connectSimkl() {
+    await task("Waiting for Simkl", async () => {
+      const clientId = simklClient.trim();
+      const pin = await simklPin(clientId);
+      setSimklCode(pin.code);
+      await openUrl(pin.url);
+      const key = "simkl:" + crypto.randomUUID();
+      await simklWait(clientId, pin.code, pin.interval, pin.expires, key);
+      setSimklCode("");
+      setBusy("Importing Simkl library");
+      const user = await simklUser(clientId, key);
+      const { snapshot, unmatched } = await importSimkl(clientId, key, user.id, setCount);
+      await activateAccount({ provider: "simkl", id: user.id, name: user.name, credential: key, clientId }, snapshot, false);
+      if (unmatched) setNotice(`${unmatched} Simkl titles had no AniList match and were left out.`);
+    }).finally(() => setSimklCode(""));
+  }
   async function connectMal() {
     await task("Waiting for MyAnimeList authorization", async () => {
       const active = await malLogin(malClient.trim());
@@ -272,6 +310,12 @@ export function useAppState() {
       setLocal(saved);
       const active = saved.account;
       if (!active) return;
+      if (importOnly(active.provider)) {
+        setToken(false);
+        setAniListCredential(undefined);
+        await refresh(false);
+        return;
+      }
       const connected =
         isTauri() &&
         !!active.credential &&
@@ -288,7 +332,7 @@ export function useAppState() {
   }, []);
 
   const account = local.account;
-  const providerName = account?.provider === "mal" ? "MyAnimeList" : "AniList";
+  const providerName = ({ mal: "MyAnimeList", kitsu: "Kitsu", simkl: "Simkl", anilist: "AniList" } as const)[account?.provider ?? "anilist"];
   const history = useMemo(() => reversibleReviews(local), [local]);
   const previous = history[0];
   const snapshot = local.snapshot;
@@ -297,6 +341,11 @@ export function useAppState() {
     [snapshot],
   );
   const reviews = useMemo(() => Object.values(local.reviews), [local.reviews]);
+  const openedAt = useRef(Date.now());
+  const reviewedThisSession = useMemo(
+    () => reviews.filter((r) => r.at >= openedAt.current).length,
+    [reviews],
+  );
   const queue = reviews.filter((r) => pending(r) && !listed(snapshot, r.media));
   const knownSource = useMemo(() => {
     const media = [
@@ -1185,6 +1234,8 @@ export function useAppState() {
     setRatingConfirm(false);
     await task("Verifying ratings", async () => {
       const active = state.current.account;
+      if (importOnly(active?.provider))
+        throw new Error(providerName + " is import-only. Your reviews stay in AniRecall; connect AniList or MyAnimeList to sync.");
       if (!active?.credential || !token)
         throw new Error("Connect your account to sync ratings.");
       const checked = await loadAccountSnapshot(active, true, kind);
@@ -1220,6 +1271,8 @@ export function useAppState() {
       setConfirm(undefined);
       setReady(false);
       const active = state.current.account;
+      if (importOnly(active?.provider))
+        throw new Error(providerName + " is import-only. Your reviews stay in AniRecall; connect AniList or MyAnimeList to sync.");
       if (!active?.credential || !token)
         throw new Error("Connect the account before syncing.");
       const checked = await loadAccountSnapshot(active, true);
@@ -1356,6 +1409,11 @@ export function useAppState() {
       releaseSeason: local.releaseSeason,
       audit: local.audit,
       sessions: local.sessions,
+      ratings: local.ratings,
+      genrePriorities: local.genrePriorities,
+      format: "anirecall-backup",
+      version: 2,
+      exportedAt: new Date().toISOString(),
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
@@ -1366,6 +1424,42 @@ export function useAppState() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  async function importBackup(file: File) {
+    await task("Importing backup", async () => {
+      let data: Partial<Local> & { reviews?: Local["reviews"] };
+      try {
+        data = JSON.parse(await file.text());
+      } catch {
+        throw new Error("That file isn't an AniRecall backup (not valid JSON).");
+      }
+      if (!data || typeof data !== "object" || typeof data.reviews !== "object")
+        throw new Error("That file isn't an AniRecall backup (no reviews found).");
+      const current = state.current;
+      const reviews = { ...current.reviews };
+      let added = 0;
+      for (const [id, review] of Object.entries(data.reviews ?? {})) {
+        if (!review?.media?.id || typeof review.at !== "number") continue;
+        const mine = reviews[Number(id)];
+        if (!mine || mine.at < review.at) {
+          reviews[Number(id)] = review;
+          added++;
+        }
+      }
+      const ratings = [...(current.ratings ?? [])];
+      for (const r of data.ratings ?? [])
+        if (!ratings.some((x) => JSON.stringify(x) === JSON.stringify(r))) ratings.push(r);
+      await update({
+        ...current,
+        reviews,
+        ratings,
+        blacklist: { ...data.blacklist, ...current.blacklist },
+        audit: current.audit.length ? current.audit : (data.audit ?? []),
+        hiddenFormats: current.hiddenFormats ?? data.hiddenFormats,
+        genrePriorities: current.genrePriorities ?? data.genrePriorities,
+      });
+      setNotice(`Backup imported: ${added} reviews added or updated. Nothing was sent to your account.`);
+    });
+  }
   const refreshButton = (
     <button
       disabled={!!busy}
@@ -1374,7 +1468,7 @@ export function useAppState() {
       }
     >
       <RefreshCw size={16} />
-      {account ? "Refresh library" : "Connect a library"}
+      {t(account ? "Refresh library" : "Connect a library")}
     </button>
   );
   const listButton = (
@@ -1387,7 +1481,7 @@ export function useAppState() {
       disabled={!!busy}
       onClick={fn}
     >
-      {label}
+      {t(label)}
     </button>
   );
   const canDiscover = ready && !!snapshot;
@@ -1401,7 +1495,7 @@ export function useAppState() {
       aria-keyshortcuts="ArrowLeft Backspace"
     >
       <ArrowLeft size={15} />
-      Previous title
+      {t("Previous title")}
     </button>
   );
   const decisionButton = (
@@ -1434,7 +1528,7 @@ export function useAppState() {
       </kbd>
       <action.icon size={14} aria-hidden="true" />
       <span>
-        {manga
+        {t(manga
           ? ((
               {
                 watched: "Read",
@@ -1443,7 +1537,7 @@ export function useAppState() {
                 planning: "Plan to read",
               } as Partial<Record<string, string>>
             )[action.id] ?? action.label)
-          : action.label}
+          : action.label)}
       </span>
     </button>
   );
@@ -1463,6 +1557,12 @@ export function useAppState() {
       )}
       <span className="review-status" role="status">
         {prefetching ? "Loading upcoming titles…" : notice || "Ready to review"}
+      </span>
+      <span className="review-progress" aria-label="Session progress">
+        {t("Reviewed this session")}: {reviewedThisSession}
+        {" · "}
+        {(page === "taste" ? preferred : filtered).length}
+        {more ? "+" : ""} {t("waiting")}
       </span>
     </div>
   );
@@ -1643,7 +1743,7 @@ export function useAppState() {
           <div className="comic-genres comic-panel">
             {exposed && cover && <ReviewArtwork src={cover} />}
             <div className="comic-balloon">
-              <span className="comic-label">Genres</span>
+              <span className="comic-label">{t("Genres")}</span>
               {m.genres.length ? (
                 <ul className="comic-genre-list">
                   {m.genres.map((genre) => (
@@ -1658,7 +1758,7 @@ export function useAppState() {
           <div className="comic-format comic-panel">
             {exposed && cover && <ReviewArtwork src={cover} />}
             <div className="comic-balloon">
-              <span className="comic-label">Format</span>
+              <span className="comic-label">{t("Format")}</span>
               {format} · {entryCount}
               {volumes}
             </div>
@@ -1667,13 +1767,13 @@ export function useAppState() {
             {exposed ? (
               <>
                 <section className="feature-synopsis comic-caption">
-                  <h3>Synopsis</h3>
+                  <h3>{t("Synopsis")}</h3>
                   <p>
                     {synopsis?.trim() ||
                       "No synopsis is available for this title."}
                   </p>
                 </section>
-                {listButton("More details", () => showDetails(m))}
+                {listButton(t("More details"), () => showDetails(m))}
               </>
             ) : (
               listButton("Reveal clue", () => setClue(clue + 1), true)
@@ -1787,10 +1887,22 @@ export function useAppState() {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10);
   const primaryPages: Page[] = ["home", "smart", "taste", "grid", "sync"];
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true,
+  );
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const onChange = () => setSystemDark(query.matches);
+    query?.addEventListener("change", onChange);
+    return () => query?.removeEventListener("change", onChange);
+  }, []);
+  const themeChoice = local.theme ?? "system";
   const theme =
-    local.theme && Object.hasOwn(mangaThemes, local.theme)
-      ? local.theme
-      : "ink";
+    themeChoice === "system"
+      ? systemDark ? "ink" : "paper"
+      : Object.hasOwn(mangaThemes, themeChoice)
+        ? themeChoice
+        : "ink";
   const inlineReviewBar =
     canDiscover &&
     ((["smart", "taste", "deep", "speed", "memory"].includes(page) &&
@@ -1818,14 +1930,14 @@ export function useAppState() {
       >
         <Icon size={15} />
         <span>
-          {compact
+          {t(compact
             ? ({
                 smart: "Discover",
                 taste: "Taste",
                 grid: "Grid",
                 sync: "Sync",
               }[key as "smart" | "taste" | "grid" | "sync"] ?? label)
-            : label}
+            : label)}
         </span>
         {key === "sync" && queue.length > 0 && <b>{queue.length}</b>}
       </button>
@@ -1840,7 +1952,7 @@ export function useAppState() {
         {primaryPages.map((key) => topNav(key, compact))}
         <details className="top-more">
           <summary>
-            <Ellipsis size={16} aria-hidden="true" /> <span>More</span>
+            <Ellipsis size={16} aria-hidden="true" /> <span>{t("More")}</span>
           </summary>
           <div className="top-popover">
             {nav
@@ -1857,7 +1969,7 @@ export function useAppState() {
                 else window.open(donationUrl, "_blank", "noopener,noreferrer");
               }}
             >
-              <Heart size={15} aria-hidden="true" /> <span>Donate</span>
+              <Heart size={15} aria-hidden="true" /> <span>{t("Donate")}</span>
             </button>
           </div>
         </details>
@@ -1900,6 +2012,13 @@ export function useAppState() {
     setClient,
     malClient,
     setMalClient,
+    kitsuName,
+    setKitsuName,
+    simklClient,
+    setSimklClient,
+    simklCode,
+    connectKitsu,
+    connectSimkl,
     publicName,
     setPublicName,
     secret,
@@ -2058,6 +2177,7 @@ export function useAppState() {
     connect,
     resetHistory,
     exportLocal,
+    importBackup,
     refreshButton,
     listButton,
     canDiscover,
@@ -2078,6 +2198,7 @@ export function useAppState() {
     top,
     primaryPages,
     theme,
+    themeChoice,
     inlineReviewBar,
     topNav,
     navigation,

@@ -170,6 +170,33 @@ pub(crate) fn credential(key: Option<&str>) -> Result<keyring::Entry, String> {
     keyring::Entry::new("AniRecall", key.ok_or("No account credential selected.")?).map_err(error)
 }
 
+/// GET/POST JSON for the import-only providers (Kitsu, Simkl). Hosts are allow-listed;
+/// an optional keyring credential is sent as a bearer token and never returned to the page.
+#[tauri::command]
+async fn provider_json(
+    client: State<'_, reqwest::Client>,
+    url: String,
+    headers: Option<std::collections::HashMap<String, String>>,
+    credential: Option<String>,
+) -> Result<Value, String> {
+    let parsed = reqwest::Url::parse(&url).map_err(error)?;
+    let host = parsed.host_str().unwrap_or_default();
+    if parsed.scheme() != "https" || !["kitsu.io", "kitsu.app", "api.simkl.com"].contains(&host) {
+        return Err("Blocked provider address.".into());
+    }
+    let mut request = client.get(parsed);
+    for (k, v) in headers.unwrap_or_default() {
+        request = request.header(k, v);
+    }
+    if let Some(key) = credential {
+        request = request.bearer_auth(crate::credential(Some(&key))?.get_password().map_err(error)?);
+    }
+    let response = request.send().await.map_err(error)?;
+    let status = response.status().as_u16();
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    Ok(json!({"status":status,"body":body}))
+}
+
 #[tauri::command]
 fn store_token(token: Option<String>, key: Option<String>) -> Result<(), String> {
     let entry = credential(key.as_deref())?;
@@ -359,6 +386,7 @@ pub fn run() {
             store_token,
             has_token,
             graphql,
+            provider_json,
             switch_workspace,
             mal::mal_login,
             mal::mal_request

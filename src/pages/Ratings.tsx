@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { title } from "../core";
 import { isMobile, reviewTitleVariants, Modal } from "../shared";
 import type { AppCtx } from "../useAppState";
@@ -11,7 +12,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                 list statuses are included.
               </p>
               {!canRate && (
-                <p>Refresh or connect your library to start rating.</p>
+                <p>{t("Refresh or connect your library to start rating.")}</p>
               )}
               {canRate && ratingTitle && (
                 <div className="rating-card">
@@ -51,13 +52,13 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                         }
                         onClick={previousRating}
                       >
-                        Previous title
+                        {t("Previous title")}
                       </button>
                       <button
                         disabled={!!busy}
                         onClick={() => recordRating(null)}
                       >
-                        Skip
+                        {t("Skip")}
                       </button>
                     </div>
                   </div>
@@ -73,7 +74,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                 ratings.length > 0 &&
                 !ratings.at(-1)?.applied && (
                   <button disabled={!!busy} onClick={previousRating}>
-                    Previous title
+                    {t("Previous title")}
                   </button>
                 )}
               <div className="actions">
