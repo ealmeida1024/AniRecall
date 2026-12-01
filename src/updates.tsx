@@ -113,5 +113,7 @@ export function UpdateBanner() {
 function describe(error: unknown) {
   const text = String((error as Error)?.message ?? error);
   if (/network|connect|dns|timed? ?out|offline/i.test(text)) return "no connection to GitHub. Try again later.";
+  if (/signature|different key/i.test(text))
+    return "this version can't install the update by itself. Download the latest installer from github.com/ealmeida1024/AniRecall/releases and run it once.";
   return text.replace(/\.$/, "") + ".";
 }
