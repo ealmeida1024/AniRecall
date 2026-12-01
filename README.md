@@ -8,7 +8,12 @@ AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), 
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
 
-## What's new in 0.5.0
+## What's new in 0.5.1
+
+- **On 0.4.5 or 0.5.0? Install 0.5.1 by hand once.** The update-signing key changed; after that, updates arrive inside the app again.
+- Smaller "update available" notice, signed Android APK, macOS and Linux builds.
+
+### 0.5.0
 
 - **Kitsu and Simkl import**, alongside AniList and MyAnimeList.
 - **5 languages**: English, Español, Português, Русский, 日本語.

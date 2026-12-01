@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-01)
+
+- **Please reinstall once by hand** if you have 0.4.5 or 0.5.0: the update-signing key was replaced, so those versions can't install this update themselves. From 0.5.1 on, updates install from inside the app again.
+- The "update available" notice is now a small box in the corner instead of a large banner.
+- Signed Android APK; macOS and Linux builds are back.
+
 ## 0.5.0 (2026-12-01)
 
 **New**
