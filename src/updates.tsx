@@ -60,6 +60,11 @@ export function UpdateBanner() {
   }
 
   useEffect(() => {
+    // Dev preview: /?mock&fakeupdate shows the notice without the native updater.
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has("fakeupdate")) {
+      setPhase({ kind: "available", update: { version: "9.9.9" } as NonNullable<Update> });
+      return;
+    }
     if (!desktopApp()) return;
     const timer = window.setTimeout(() => void run(false), 4000);
     const onAsk = () => void run(true);
@@ -80,25 +85,25 @@ export function UpdateBanner() {
   return (
     <aside className="update-banner" role="status" aria-live="polite">
       {phase.kind === "checking" && (
-        <p><RefreshCw size={16} className="spin" aria-hidden="true" /> Checking for updates…</p>
+        <p><RefreshCw size={14} className="spin" aria-hidden="true" /> Checking for updates…</p>
       )}
       {phase.kind === "latest" && (<><p>{t("AniRecall is up to date.")}</p>{close}</>)}
       {phase.kind === "error" && (<><p>Couldn't update: {phase.message}</p>{close}</>)}
       {phase.kind === "available" && (
         <>
           <p>
-            <strong>Version {phase.update.version} is ready.</strong> Your reviews and settings stay as they are.
+            <strong>AniRecall {phase.update.version}</strong> {t("is available.")}
           </p>
           <button type="button" className="primary" onClick={() => void install(phase.update)}>
-            <Download size={16} aria-hidden="true" /> {t("Install and restart")}
+            <Download size={14} aria-hidden="true" /> {t("Install and restart")}
           </button>
           <button type="button" onClick={() => setHidden(true)}>{t("Later")}</button>
         </>
       )}
       {phase.kind === "downloading" && (
         <p>
-          Downloading update
-          {phase.total ? ` · ${Math.round((phase.done / phase.total) * 100)}%` : "…"} AniRecall restarts when it's done.
+          {t("Downloading update")}
+          {phase.total ? ` ${Math.round((phase.done / phase.total) * 100)}%` : "…"}
         </p>
       )}
     </aside>

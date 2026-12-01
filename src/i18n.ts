@@ -198,6 +198,8 @@ const dict: Record<string, [string, string, string, string]> = {
   "Series blacklist": ["Series en lista negra", "Séries na lista negra", "Чёрный список", "除外シリーズ"],
   "No series blacklisted.": ["No hay series en la lista negra.", "Nenhuma série na lista negra.", "Список пуст.", "除外中のシリーズはありません。"],
   // Updates / errors
+  "is available.": ["está disponible.", "está disponível.", "доступна.", "が利用可能です。"],
+  "Downloading update": ["Descargando actualización", "Baixando atualização", "Загрузка обновления", "アップデートをダウンロード中"],
   "Install and restart": ["Instalar y reiniciar", "Instalar e reiniciar", "Установить и перезапустить", "インストールして再起動"],
   Later: ["Más tarde", "Mais tarde", "Позже", "後で"],
   "AniRecall is up to date.": ["AniRecall está actualizado.", "O AniRecall está atualizado.", "Установлена последняя версия.", "AniRecallは最新です。"],
