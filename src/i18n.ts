@@ -13,7 +13,6 @@ export const setLang = (lang?: string) => {
   current = lang && lang in languages ? (lang as Lang) : "en";
   document.documentElement.lang = current;
 };
-export const getLang = () => current;
 export function detectLang(): Lang {
   const code = (navigator.language || "en").slice(0, 2);
   return code in languages ? (code as Lang) : "en";

@@ -88,22 +88,6 @@ h3 {
   grid-template-columns: 222px minmax(0, 1fr);
   min-height: 100vh;
 }
-aside {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--rail);
-  color: #fffbf2;
-  padding: 18px 12px;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #646b65 transparent;
-}
-aside button:focus-visible {
-  outline-color: #ffc3a5;
-}
 .brand,
 .account {
   justify-content: flex-start;
@@ -112,11 +96,6 @@ aside button:focus-visible {
   color: #fffbf2;
   background: transparent;
   border-color: transparent;
-}
-aside .brand:hover:enabled,
-aside .account:hover:enabled {
-  background: #34403a;
-  border-color: #65716b;
 }
 .brand {
   gap: 10px;
@@ -210,8 +189,7 @@ header h1 {
 }
 .header-tools,
 .actions,
-.inline,
-.reason {
+.inline {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -392,12 +370,6 @@ kbd {
   line-height: 1.25;
   border-radius: 2px;
 }
-.reason {
-  color: #014e46;
-  font-weight: 650;
-  margin: 11px 0;
-  font-size: 0.93rem;
-}
 .feature {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -439,7 +411,6 @@ kbd {
 .feature-info details p {
   margin-top: 8px;
 }
-.poster,
 .tile > div {
   background: #e6d8c6;
   color: #806b58;
@@ -449,7 +420,6 @@ kbd {
   aspect-ratio: 2/3;
   position: relative;
 }
-.poster img,
 .tile img {
   width: 100%;
   height: 100%;
@@ -466,16 +436,6 @@ kbd {
 }
 .blurred {
   filter: blur(15px);
-}
-.characters {
-  display: flex;
-  gap: 5px;
-  margin: 8px 0;
-}
-.characters img {
-  width: 48px;
-  height: 64px;
-  object-fit: cover;
 }
 .tiles {
   display: grid;
@@ -613,9 +573,6 @@ dialog::backdrop {
 @media (max-width: 745px) {
   .shell {
     grid-template-columns: 55px minmax(0, 1fr);
-  }
-  aside {
-    padding: 10px 4px;
   }
   .brand,
   .account,
@@ -918,9 +875,6 @@ dialog::backdrop {
   filter: grayscale(1) sepia(var(--sepia)) brightness(var(--photo));
   opacity: 0.85;
 }
-.manga-shell .reason {
-  color: var(--accent);
-}
 .manga-shell .chips span + span::before {
   color: var(--accent);
 }
@@ -962,14 +916,6 @@ dialog::backdrop {
   border: 0;
   filter: grayscale(0.78) sepia(var(--sepia)) brightness(var(--photo));
 }
-.manga-shell .feature-art .poster {
-  width: min(64%, 215px);
-  min-width: 100px;
-  background: var(--active);
-  color: var(--accent);
-  border: 1px solid var(--line);
-  box-shadow: 0 7px 20px #0004;
-}
 .manga-shell .feature-info {
   display: flex;
   flex-direction: column;
@@ -995,15 +941,6 @@ dialog::backdrop {
   white-space: pre-line;
   max-width: 67ch;
   color: var(--muted);
-}
-.manga-shell .feature-info .reason {
-  width: fit-content;
-  background: var(--active);
-  border-left: 2px solid var(--accent);
-  padding: 4px 7px;
-}
-.manga-shell .feature-info .reason small {
-  color: var(--accent);
 }
 .manga-shell .feature-info details {
   margin: 5px 0;
@@ -1089,9 +1026,6 @@ dialog::backdrop {
     max-height: 225px;
     border-right: 0;
     border-bottom: 2px solid var(--line);
-  }
-  .manga-shell .feature-art .poster {
-    max-width: 108px;
   }
   .manga-shell .feature-info {
     padding: 15px;
@@ -1401,9 +1335,6 @@ body {
   line-height: 1.4;
   min-height: 3.1em;
 }
-.manga-shell .feature-info > .reason {
-  margin: 5px 0;
-}
 .manga-shell .feature-info > button {
   min-height: 28px;
   padding: 3px 8px;
@@ -1705,12 +1636,6 @@ body {
   .manga-shell[data-window-layout="phone"] .feature-art {
     height: 155px;
     min-height: 155px;
-  }
-
-  .manga-shell .feature-art .poster,
-  .manga-shell[data-window-layout="phone"] .feature-art .poster {
-    max-height: 133px;
-    width: auto;
   }
 
   .manga-shell .feature-info,

@@ -5,7 +5,7 @@ import { Modal, nav, cleanSynopsis } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function BlacklistDialog({ ctx }: { ctx: AppCtx }) {
-  const { busy, blacklistTarget, setBlacklistTarget, entries, reviews, queue, available, blacklistSeries, sync } = ctx;
+  const { busy, blacklistTarget, setBlacklistTarget, blacklistSeries } = ctx;
   return (
     <Modal onClose={() => setBlacklistTarget(undefined)}>
               <h2>Blacklist this series?</h2>
@@ -25,7 +25,7 @@ export function BlacklistDialog({ ctx }: { ctx: AppCtx }) {
 }
 
 export function ChooseMediaDialog({ ctx }: { ctx: AppCtx }) {
-  const { manga, chooseMediaFor, setChooseMediaFor, selectMediaKind } = ctx;
+  const { chooseMediaFor, setChooseMediaFor, selectMediaKind } = ctx;
   return (
     <Modal
               onClose={() => setChooseMediaFor(undefined)}
@@ -59,7 +59,7 @@ export function ChooseMediaDialog({ ctx }: { ctx: AppCtx }) {
 }
 
 export function ReviewHistoryDialog({ ctx }: { ctx: AppCtx }) {
-  const { busy, count, setHistoryOpen, history, undo } = ctx;
+  const { busy, setHistoryOpen, history, undo } = ctx;
   return (
     <Modal onClose={() => setHistoryOpen(false)}>
               <h2>{t("Review history")}</h2>
@@ -85,7 +85,7 @@ export function ReviewHistoryDialog({ ctx }: { ctx: AppCtx }) {
 }
 
 export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
-  const { busy, size, detailMedia, detailsOpen, setDetailsOpen, available } = ctx;
+  const { busy, detailMedia, detailsOpen, setDetailsOpen } = ctx;
   return (
     <Modal onClose={() => setDetailsOpen(undefined)}>
               <h2>{title(detailsOpen!)}</h2>
@@ -167,7 +167,7 @@ export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
 }
 
 export function ResetDialog({ ctx }: { ctx: AppCtx }) {
-  const { busy, setConfirm, reviews, resetHistory } = ctx;
+  const { busy, setConfirm, resetHistory } = ctx;
   return (
     <Modal onClose={() => setConfirm(undefined)}>
               <h2>Reset skipped and rejected titles?</h2>

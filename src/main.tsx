@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { motion, MotionConfig } from "motion/react";
 import { Minus, X, RefreshCw } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type MediaKind, title, mangaThemes, type MangaTheme } from "./core";
+import { type MediaKind, mangaThemes, type MangaTheme } from "./core";
 import { desktopApp, modes } from "./shared";
 import { UpdateBanner } from "./updates";
 import { useAppState } from "./useAppState";
@@ -25,7 +25,7 @@ import { BlacklistDialog, ChooseMediaDialog, ReviewHistoryDialog, DetailsDialog,
 
 function App() {
   const ctx = useAppState();
-  const { local, kind, manga, state, reducedMotion, animate, page, windowPreset, contentArea, starting, ready, busy, err, notice, count, size, detailsOpen, historyOpen, setHistoryOpen, ratingConfirm, chooseMediaFor, rewound, blacklistTarget, confirm, update, task, history, previous, entries, card, go, selectMediaKind, ratings, sync, refreshButton, canDiscover, showReviewHistory, previousButton, feature, top, theme, themeChoice, inlineReviewBar, navigation, heading } = ctx;
+  const { local, kind, manga, state, animate, page, windowPreset, contentArea, starting, ready, busy, err, notice, count, detailsOpen, historyOpen, setHistoryOpen, ratingConfirm, chooseMediaFor, rewound, blacklistTarget, confirm, update, task, previous, go, selectMediaKind, refreshButton, canDiscover, showReviewHistory, previousButton, feature, theme, themeChoice, inlineReviewBar, navigation, heading } = ctx;
 
   return (
     <MotionConfig reducedMotion={local.motion ? "user" : "always"}>

@@ -2,12 +2,11 @@ import { t, languages, detectLang } from "../i18n";
 import type { TitleLanguage } from "../core";
 import { checkForUpdates } from "../updates";
 import { desktopApp } from "../shared";
-import { motion } from "motion/react";
 import { title, windowPresets, type WindowPreset } from "../core";
 import type { AppCtx } from "../useAppState";
 
 export function SettingsPanel({ ctx }: { ctx: AppCtx }) {
-  const { local, state, windowPreset, busy, size, goal, setConfirm, update, task, reviews, exportLocal, importBackup, listButton } = ctx;
+  const { local, state, windowPreset, busy, setConfirm, update, task, exportLocal, importBackup, listButton } = ctx;
   return (
     <>
               <section className="panel">

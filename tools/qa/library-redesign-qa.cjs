@@ -23,7 +23,7 @@ try{
   const {query}=route.request().postDataJSON();
   if(query.includes('mutation')){mutations++;return route.abort();}
   const kind=query.includes('type:MANGA')?'MANGA':'ANIME', label=kind==='MANGA'?'Manga':'Anime';
-  const entries=['Owned completed','Owned dropped','Owned paused'].map((name,i)=>({id:100+i,mediaId:i+1,status:['COMPLETED','DROPPED','PAUSED'][i],score:0,score100:0,progress:1,media:media(kind,i+1,label+' '+name)}));
+  const entries=['Owned completed','Owned watching','Owned rewatching','Owned planned'].map((name,i)=>({id:100+i,mediaId:i+1,status:['COMPLETED','CURRENT','REPEATING','PLANNING'][i],score:0,score100:0,progress:1,media:media(kind,i+1,label+' '+name)}));
   const items=[media(kind,1,label+' Owned completed'),media(kind,12,label+' Comedy',['Comedy']),media(kind,13,label+' Fantasy',['Fantasy']),media(kind,14,label+' Romance',['Romance'])];
   const data=query.includes('MediaListCollection')?{User:{id:42},MediaListCollection:{hasNextChunk:false,lists:[{name:'List',entries}]}}:{Page:{pageInfo:{hasNextPage:false},media:items}};
   return route.fulfill({json:{data}});
@@ -56,16 +56,17 @@ try{
  await open('Rating Review','Manga');
  await heading('Manga Owned completed').waitFor();
  await button('8 out of 10').click();
- await heading('Manga Owned dropped').waitFor();
+ await heading('Manga Owned watching').waitFor();
  await button('Skip').click();
- await heading('Manga Owned paused').waitFor();
+ await heading('Manga Owned rewatching').waitFor();
+ assert.equal(await heading('Manga Owned planned').count(),0,'plan-to-read titles must not be offered for rating');
  await button('Previous title').click();
- await heading('Manga Owned dropped').waitFor();
+ await heading('Manga Owned watching').waitFor();
  const select=page.getByRole('combobox',{name:'Library type'});
  await select.selectOption('ANIME');
  await heading('Anime Owned completed').waitFor();
  await select.selectOption('MANGA');
- await heading('Manga Owned dropped').waitFor();
+ await heading('Manga Owned watching').waitFor();
  await open('Smart Discovery','Manga');
  await openFilters();
  await page.getByRole('checkbox',{name:'Fantasy',exact:true}).check();

@@ -4,7 +4,7 @@ import { isMobile, reviewTitleVariants, Modal } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function RatingReview({ ctx }: { ctx: AppCtx }) {
-  const { manga, statusLabel, state, busy, token, setRatingConfirm, update, task, account, available, reviewed, current, card, ratingKey, canRate, ratings, ratingTitle, pendingRatings, recordRating, previousRating, sync, connect } = ctx;
+  const { manga, statusLabel, state, busy, token, setRatingConfirm, update, task, ratingKey, canRate, ratings, ratingTitle, pendingRatings, recordRating, previousRating } = ctx;
   return (
     <section className="panel rating-review">
               <p>
@@ -118,7 +118,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
 }
 
 export function RatingConfirm({ ctx }: { ctx: AppCtx }) {
-  const { setRatingConfirm, providerName, entries, ratingSnapshot, ratings, pendingRatings, syncRatings, sync } = ctx;
+  const { setRatingConfirm, providerName, ratingSnapshot, pendingRatings, syncRatings } = ctx;
   return (
     <Modal onClose={() => setRatingConfirm(false)}>
               <h2>Sync ratings to {providerName}?</h2>

@@ -4,7 +4,7 @@ import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { page, busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, secret, setSecret, selected, task, connectPublic, connectMal, disconnect, account, providerName, summary, current, card, sync, connect, listButton } = ctx;
+  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (

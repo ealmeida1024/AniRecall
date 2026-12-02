@@ -5,7 +5,7 @@ import { seasonLabels, releaseYears, allFormats, tvOnly, autoBrowseModes } from 
 import type { AppCtx } from "../useAppState";
 
 export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
-  const { manga, formatKeys, busy, size, genre, format, hiddenFormats, genrePriorities, releaseYear, releaseSeason, hideRecaps, recaps, summary, changeRelease, changeGenrePriorities, changeFormats, listButton } = ctx;
+  const { manga, formatKeys, busy, hiddenFormats, genrePriorities, releaseYear, releaseSeason, hideRecaps, changeRelease, changeGenrePriorities, changeFormats, listButton } = ctx;
   return (
     <details className="discovery-filters">
               <summary>
@@ -134,7 +134,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
 }
 
 export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
-  const { local, kind, manga, formatKeys, state, page, busy, catalog, checkedPages, prefetching, lookupText, setLookupText, lookupResults, lookupSelection, setLookupSelection, number, more, size, setSize, setGridPage, genre, setGenre, format, setFormat, studio, setStudio, popular, setPopular, setSelected, goal, setGoal, timed, setTimed, clock, rewound, update, task, snapshot, entries, reviews, hiddenFormats, tastePending, taste, filtered, pageSize, gridIndex, gridItems, session, sessionCount, reviewed, current, card, go, fetchRecommendations, fetchCatalog, searchCatalog, lookupRestriction, listButton, feature, poster, mass, startSession, latest } = ctx;
+  const { local, manga, formatKeys, state, page, busy, catalog, checkedPages, prefetching, lookupText, setLookupText, lookupResults, lookupSelection, setLookupSelection, number, more, size, setSize, setGridPage, genre, setGenre, format, setFormat, studio, setStudio, popular, setPopular, setSelected, goal, setGoal, timed, setTimed, clock, rewound, update, task, snapshot, entries, reviews, hiddenFormats, tastePending, filtered, pageSize, gridIndex, gridItems, session, sessionCount, current, card, go, fetchRecommendations, fetchCatalog, searchCatalog, lookupRestriction, listButton, feature, poster, mass, startSession, latest } = ctx;
   return (
     <>
               {page === "lookup" && (

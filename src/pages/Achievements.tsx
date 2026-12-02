@@ -3,7 +3,7 @@ import { Trophy } from "lucide-react";
 import type { AppCtx } from "../useAppState";
 
 export function Achievements({ ctx }: { ctx: AppCtx }) {
-  const { local, mediaNoun, reviewed, today, dailyCount, achievements } = ctx;
+  const { local, mediaNoun, reviewed, dailyCount, achievements } = ctx;
   return (
     <>
               <section className="panel">

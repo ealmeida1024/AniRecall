@@ -4,7 +4,7 @@ import { statuses } from "../core";
 import type { AppCtx } from "../useAppState";
 
 export function Home({ ctx }: { ctx: AppCtx }) {
-  const { manga, mediaNoun, statusLabel, ready, busy, size, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go } = ctx;
+  const { manga, statusLabel, ready, busy, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go } = ctx;
   return (
     <>
               <section className="hero">

@@ -4,7 +4,7 @@ import { statusName, ep } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function PendingSync({ ctx }: { ctx: AppCtx }) {
-  const { local, manga, progressUnit, statusLabel, ready, busy, token, setConfirm, account, providerName, queue, undo, sync } = ctx;
+  const { local, manga, progressUnit, statusLabel, ready, busy, token, setConfirm, providerName, queue } = ctx;
   return (
     <>
               <section className="panel">

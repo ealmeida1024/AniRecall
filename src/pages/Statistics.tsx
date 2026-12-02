@@ -2,7 +2,7 @@
 import type { AppCtx } from "../useAppState";
 
 export function Statistics({ ctx }: { ctx: AppCtx }) {
-  const { local, mediaNoun, count, number, entries, reviews, session, reviewed, summary, directLinks, existingLinks, records, top } = ctx;
+  const { local, mediaNoun, entries, reviews, summary, directLinks, existingLinks, records, top } = ctx;
   return (
     <>
               <div className="metrics">

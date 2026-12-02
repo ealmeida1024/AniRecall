@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Aperture, ArrowRight, Ban, BookmarkPlus, CircleMinus, Play, Square, UserCircle, Archive, BarChart3, Calendar, Check, Compass, Grid2X2, House, Layers, Heart, Settings2, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
-import { discoveryFormats, type DiscoveryFormat, title, type Media, type Status } from "./core";
+import { discoveryFormats, type DiscoveryFormat, type Media, type Status } from "./core";
 import { getTitlePreference } from "./core";
 
 
