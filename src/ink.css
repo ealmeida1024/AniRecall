@@ -3165,3 +3165,37 @@ dialog.panel.library-dialog {
 .manga-shell .synced-ratings ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
 .manga-shell .synced-ratings li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .manga-shell .synced-ratings li button { min-height: 30px; padding: 0 10px; font-size: var(--t-sm); }
+
+/* Year in Review */
+.manga-shell .recap { display: grid; gap: var(--gutter); }
+.manga-shell .recap-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
+.manga-shell .recap-head h2 { font: 700 clamp(2.6rem, 6vw, 4.2rem) / 0.95 var(--f-display); margin: 0; }
+.manga-shell .recap-head h2 span { font-size: 0.5em; color: var(--muted); }
+.manga-shell .recap-head label { display: grid; gap: 4px; font: 600 var(--t-sm) / 1 var(--f-body); }
+.manga-shell .recap-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--gutter);
+  margin-top: 16px;
+}
+.manga-shell .recap-stats > div { border: var(--rule) solid var(--ink-line); padding: 12px 14px; display: grid; gap: 4px; }
+.manga-shell .recap-stats strong { font: 700 2.6rem/1 var(--f-display); }
+.manga-shell .recap-stats small { color: var(--muted); font: 600 var(--t-sm) / 1.2 var(--f-body); }
+.manga-shell .recap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--gutter); }
+.manga-shell .recap-grid h3 { font-size: var(--t-lg); margin: 0 0 10px; }
+.manga-shell .recap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: rank; }
+.manga-shell .recap-list li { display: grid; grid-template-columns: 22px 36px 1fr auto; gap: 10px; align-items: center; counter-increment: rank; }
+.manga-shell .recap-list li::before { content: counter(rank); font: 700 var(--t-lg) / 1 var(--f-display); color: var(--muted); }
+.manga-shell .recap-list img { width: 36px; height: 52px; object-fit: cover; }
+.manga-shell .recap-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manga-shell .recap-list strong { font: 700 var(--t-lg) / 1 var(--f-display); }
+.manga-shell .recap-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 160px; align-items: end; }
+.manga-shell .recap-month { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; gap: 4px; }
+.manga-shell .recap-month .bar { display: block; width: 100%; min-height: 2px; background: var(--spot); border-radius: 4px 4px 0 0; }
+.manga-shell .recap-month small { font-size: 0.6875rem; color: var(--muted); text-align: center; }
+.manga-shell .recap-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.manga-shell .recap-bars li { display: grid; grid-template-columns: 110px 1fr 28px; gap: 8px; align-items: center; font-size: var(--t-sm); }
+.manga-shell .recap-bars .track { height: 10px; background: var(--plate); }
+.manga-shell .recap-bars .bar { display: block; height: 100%; background: var(--ink-line); border-radius: 0 4px 4px 0; }
+.manga-shell .recap-note { margin: 10px 0 0; font-size: var(--t-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

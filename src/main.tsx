@@ -20,6 +20,7 @@ import { RatingReview, RatingConfirm } from "./pages/Ratings";
 import { PendingSync } from "./pages/Sync";
 const Achievements = lazy(() => import("./pages/Achievements").then((m) => ({ default: m.Achievements })));
 const Statistics = lazy(() => import("./pages/Statistics").then((m) => ({ default: m.Statistics })));
+const Recap = lazy(() => import("./pages/Recap").then((m) => ({ default: m.Recap })));
 import { Accounts } from "./pages/Accounts";
 import { SettingsPanel, SettingsDanger } from "./pages/Settings";
 import { BlacklistDialog, ChooseMediaDialog, ReviewHistoryDialog, DetailsDialog, ResetDialog, ConfirmDialog } from "./pages/Dialogs";
@@ -129,7 +130,8 @@ function App() {
               {(modes.includes(page) ||
                 page === "ratings" ||
                 page === "sync" ||
-                page === "stats") && (
+                page === "stats" ||
+                page === "recap") && (
                 <select
                   className="library-switch"
                   aria-label={t("Library type")}
@@ -218,6 +220,7 @@ function App() {
           {page === "sync" && <PendingSync ctx={ctx} />}
           {page === "achieve" && <Suspense fallback={null}><Achievements ctx={ctx} /></Suspense>}
           {page === "stats" && <Suspense fallback={null}><Statistics ctx={ctx} /></Suspense>}
+          {page === "recap" && <Suspense fallback={null}><Recap ctx={ctx} /></Suspense>}
           {page === "accounts" && <Accounts ctx={ctx} />}
           {page === "settings" && <SettingsPanel ctx={ctx} />}
           {page === "settings" && <SettingsDanger ctx={ctx} />}

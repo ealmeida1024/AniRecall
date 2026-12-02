@@ -92,7 +92,7 @@ function requestGraph<T>(
   tail = job.catch(() => undefined);
   return job;
 }
-const lite = `id idMal type status(version:2) format episodes chapters volumes seasonYear season popularity isAdult title{romaji english native} genres startDate{year month day} coverImage{large extraLarge} bannerImage description(asHtml:false)`;
+const lite = `id idMal type status(version:2) format episodes duration chapters volumes seasonYear season popularity isAdult title{romaji english native} genres startDate{year month day} coverImage{large extraLarge} bannerImage description(asHtml:false)`;
 const interests =
   "tags{name isMediaSpoiler isGeneralSpoiler} studios{nodes{name}}";
 const media = `${lite} ${interests} synonyms`;

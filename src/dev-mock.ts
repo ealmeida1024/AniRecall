@@ -36,7 +36,9 @@ export function installMock() {
     const L = kind === "MANGA" ? "Manga" : "Anime";
     const entries = ["Owned completed", "Owned watching", "Owned rewatching"].map((n, i) => ({
       id: 100 + i, mediaId: i + 1, status: ["COMPLETED", "CURRENT", "REPEATING"][i],
-      score: 0, score100: 0, progress: 1,
+      score: 0, score100: 0, progress: [24, 7, 12][i],
+      completedAt: i === 0 ? { year: new Date().getFullYear(), month: 3, day: 1 } : { year: null, month: null, day: null },
+      updatedAt: Math.floor(Date.now() / 1000) - i * 86400 * 40,
       media: {
         ...media(kind, i + 1, `${L} ${n}`, ["Action"]),
         // The first entry has an airing sequel and an announced one, for the "new seasons" panel.
