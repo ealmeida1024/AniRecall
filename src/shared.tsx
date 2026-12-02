@@ -257,12 +257,14 @@ export function Modal({
   className = "",
   labelledBy,
   hideCancel = false,
+  cancelLabel = "Cancel",
 }: {
   children: React.ReactNode;
   onClose: () => void;
   className?: string;
   labelledBy?: string;
   hideCancel?: boolean;
+  cancelLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -283,7 +285,7 @@ export function Modal({
     >
       {children}
       {!hideCancel && <button type="button" onClick={onClose}>
-        {t("Cancel")}
+        {t(cancelLabel)}
       </button>}
     </dialog>
   );

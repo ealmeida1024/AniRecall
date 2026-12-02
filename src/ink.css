@@ -3131,3 +3131,19 @@ dialog.panel.library-dialog {
   border: 1px solid var(--line);
 }
 .manga-shell .badge.airing { background: var(--spot); color: var(--spot-ink); border-color: var(--spot); }
+
+/* Keyboard shortcuts dialog */
+.manga-shell .shortcuts-dialog section + section { margin-top: 14px; }
+.manga-shell .shortcuts-dialog h3 { font-size: var(--t-md); margin: 0 0 6px; }
+.manga-shell .shortcuts-dialog dl { display: grid; gap: 4px; margin: 0; }
+.manga-shell .shortcuts-dialog dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: center; }
+.manga-shell .shortcuts-dialog dt { margin: 0; }
+.manga-shell .shortcuts-dialog dd { margin: 0; }
+.manga-shell .shortcuts-dialog kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: var(--rule) solid var(--ink-line);
+  font: 700 var(--t-xs) / 1.4 var(--f-body);
+  text-align: center;
+}

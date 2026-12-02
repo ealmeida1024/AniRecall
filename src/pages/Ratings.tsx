@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { t } from "../i18n";
 import { title } from "../core";
 import { isMobile, reviewTitleVariants, Modal } from "../shared";
@@ -5,6 +6,26 @@ import type { AppCtx } from "../useAppState";
 
 export function RatingReview({ ctx }: { ctx: AppCtx }) {
   const { manga, statusLabel, state, busy, token, setRatingConfirm, update, task, ratingKey, canRate, ratings, ratingTitle, pendingRatings, recordRating, previousRating } = ctx;
+  // Keyboard: 1-9 and 0 score 1-10, Right Arrow skips, Left Arrow goes back.
+  useEffect(() => {
+    if (!ratingTitle) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (busy || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable],dialog")) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        recordRating(e.key === "0" ? 10 : Number(e.key));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        recordRating(null);
+      } else if (e.key === "ArrowLeft" || e.key === "Backspace") {
+        e.preventDefault();
+        previousRating();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   return (
     <section className="panel rating-review">
               <p>

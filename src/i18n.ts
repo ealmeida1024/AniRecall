@@ -282,6 +282,7 @@ export const dict: Record<string, [string, string, string, string]> = {
     "（開いたSimklのページで入力してください。この画面は自動で続行します）",
   ],
   // ---- Dialogs
+  Close: ["Cerrar", "Fechar", "Закрыть", "閉じる"],
   Cancel: ["Cancelar", "Cancelar", "Отмена", "キャンセル"],
   "Blacklist this series?": ["¿Añadir esta serie a la lista negra?", "Colocar esta série na lista negra?", "Добавить серию в чёрный список?", "このシリーズを除外しますか？"],
   "Blacklist series": ["Añadir a la lista negra", "Colocar na lista negra", "В чёрный список", "シリーズを除外"],
@@ -460,4 +461,13 @@ export const dict: Record<string, [string, string, string, string]> = {
   Coming: ["Llega en", "Chega em", "Выйдет в", "公開予定"],
   Announced: ["Anunciada", "Anunciada", "Анонсирован", "発表済み"],
   "Sequel to": ["Secuela de", "Continuação de", "Продолжение", "続編:"],
+  // ---- Keyboard shortcuts
+  "Keyboard shortcuts": ["Atajos de teclado", "Atalhos de teclado", "Сочетания клавиш", "キーボードショートカット"],
+  "While reviewing a title": ["Al revisar un título", "Ao revisar um título", "При разборе тайтла", "作品のレビュー中"],
+  "Score 1 to 10": ["Puntuar de 1 a 10", "Nota de 1 a 10", "Оценка от 1 до 10", "1〜10で評価"],
+  Anywhere: ["En cualquier lugar", "Em qualquer lugar", "Везде", "どこでも"],
+  "Show keyboard shortcuts": ["Mostrar atajos de teclado", "Mostrar atalhos de teclado", "Показать сочетания клавиш", "ショートカットを表示"],
+  "Close a dialog": ["Cerrar un diálogo", "Fechar uma janela", "Закрыть окно", "ダイアログを閉じる"],
+  "Move between buttons": ["Moverse entre botones", "Navegar entre botões", "Переход между кнопками", "ボタン間を移動"],
+  "Press ? for keyboard shortcuts": ["Pulsa ? para ver los atajos", "Pressione ? para ver os atalhos", "Нажмите ?, чтобы увидеть клавиши", "?キーでショートカット一覧"],
 };

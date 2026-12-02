@@ -12,6 +12,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type MediaKind, mangaThemes, type MangaTheme } from "./core";
 import { desktopApp, modes } from "./shared";
 import { UpdateBanner } from "./updates";
+import { ShortcutsHelp } from "./shortcuts";
 import { useAppState } from "./useAppState";
 import { Home } from "./pages/Home";
 import { ReviewBoard, DiscoveryTools } from "./pages/Discovery";
@@ -118,6 +119,7 @@ function App() {
           </section>
         )}
         <UpdateBanner />
+        <ShortcutsHelp />
         <main hidden={starting} ref={contentArea} data-page={page}>
           <header>
             <h1>
