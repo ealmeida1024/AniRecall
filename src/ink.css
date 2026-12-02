@@ -3199,3 +3199,21 @@ dialog.panel.library-dialog {
 .manga-shell .recap-bars .bar { display: block; height: 100%; background: var(--ink-line); border-radius: 0 4px 4px 0; }
 .manga-shell .recap-note { margin: 10px 0 0; font-size: var(--t-sm); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Links inside sentences look like links, not buttons. */
+.manga-shell main p .text-button,
+.manga-shell main p .text-button:hover:enabled {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
