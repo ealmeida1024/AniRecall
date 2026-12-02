@@ -16,7 +16,7 @@ export function Achievements({ ctx }: { ctx: AppCtx }) {
                       " XP"
                     : "XP disabled"}
                 </h2>
-                <p>Every review counts toward your progress.</p>
+                <p>{t("Every review counts toward your progress.")}</p>
               </section>
               {local.daily && (
                 <section className="panel">

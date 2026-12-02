@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 
 import type { AppCtx } from "../useAppState";
 
@@ -64,7 +65,7 @@ export function Statistics({ ctx }: { ctx: AppCtx }) {
                 ))}
               </div>
               <section className="panel">
-                <h2>Franchise coverage</h2>
+                <h2>{t("Franchise coverage")}</h2>
                 <p>
                   {existingLinks} / {directLinks.size} released {mediaNoun}{" "}
                   directly related to your library are already in your list.

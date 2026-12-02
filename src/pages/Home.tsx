@@ -63,28 +63,16 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                   <details className="setup-guide">
                     <summary>{t("Show me how to set it up")}</summary>
                     <ol>
-                      <li>
-                        <strong>Quickest:</strong> open <em>{t("Accounts")}</em>, type
-                        your AniList or Kitsu username and choose Import. Your
-                        list must be public. This takes under a minute and
-                        lets you review everything, but not sync.
-                      </li>
-                      <li>
-                        <strong>To sync changes back:</strong> in Accounts,
-                        open <em>{t("Sign in to AniList")}</em> (or MyAnimeList),
-                        create a free app on the site using the link shown,
-                        paste its client ID and approve in your browser.
-                      </li>
-                      <li>
-                        <strong>Simkl:</strong> create a free app in Simkl
-                        developer settings, paste its client ID in Accounts,
-                        and enter the short code Simkl shows you.
-                      </li>
-                      <li>
-                        Then pick <em>{t("Smart Discovery")}</em> and answer one title
-                        at a time. Nothing is sent to your account until you
-                        open <em>{t("Pending Sync")}</em> and confirm.
-                      </li>
+                      {[
+                        ["Quickest:", "Open Accounts, type your AniList or Kitsu username and choose Import. Your list must be public. It takes under a minute and lets you review everything, but not sync."],
+                        ["To sync changes back:", "In Accounts, open Sign in to AniList (or MyAnimeList), create a free app on that site using the link shown, paste its client ID and approve in your browser."],
+                        ["Simkl:", "Create a free app in Simkl developer settings, paste its client ID in Accounts, and enter the short code Simkl shows you."],
+                        ["Then:", "Pick Smart Discovery and answer one title at a time. Nothing is sent to your account until you open Pending Sync and confirm."],
+                      ].map(([label, text]) => (
+                        <li key={label}>
+                          <strong>{t(label)}</strong> {t(text)}
+                        </li>
+                      ))}
                     </ol>
                     <div className="actions">
                       <button type="button" onClick={() => go("accounts")}>

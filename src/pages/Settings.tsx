@@ -10,12 +10,12 @@ export function SettingsPanel({ ctx }: { ctx: AppCtx }) {
   return (
     <>
               <section className="panel">
-                <h2>Preferences</h2>
+                <h2>{t("Preferences")}</h2>
                 <div className="settings-preferences">
                   <label>
                     {t("Language")}
                     <select
-                      aria-label="Language"
+                      aria-label={t("Language")}
                       value={local.language ?? ""}
                       disabled={!!busy}
                       onChange={(event) => {
@@ -32,7 +32,7 @@ export function SettingsPanel({ ctx }: { ctx: AppCtx }) {
                   <label>
                     {t("Title language")}
                     <select
-                      aria-label="Title language"
+                      aria-label={t("Title language")}
                       value={local.titleLanguage ?? "shortest"}
                       disabled={!!busy}
                       onChange={(event) => {
@@ -48,7 +48,7 @@ export function SettingsPanel({ ctx }: { ctx: AppCtx }) {
                   <label>
                     {t("Window size")}
                     <select
-                      aria-label="Window size"
+                      aria-label={t("Window size")}
                       value={windowPreset}
                       disabled={!!busy}
                       onChange={(event) => {

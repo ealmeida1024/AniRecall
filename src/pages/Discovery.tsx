@@ -20,9 +20,9 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
               </summary>
               <div className="release-options">
                 <label>
-                  Release year
+                  {t("Release year")}
                   <select
-                    aria-label="Release year"
+                    aria-label={t("Release year")}
                     value={releaseYear ?? ""}
                     disabled={!!busy}
                     onChange={(event) =>
@@ -44,9 +44,9 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                 </label>
                 {!manga && (
                   <label>
-                    Release season
+                    {t("Release season")}
                     <select
-                      aria-label="Release season"
+                      aria-label={t("Release season")}
                       value={releaseSeason ?? ""}
                       disabled={!!busy}
                       onChange={(event) =>
@@ -68,7 +68,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
               </div>
               <fieldset className="format-options genre-priorities" disabled={!!busy}>
                 <legend>{t("Genre priority")}</legend>
-                <p>Choose genres in order of preference. Other genres still appear.</p>
+                <p>{t("Choose genres in order of preference. Other genres still appear.")}</p>
                 {["Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy", "Horror",
                   "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance",
                   "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"].map((genre) => {
@@ -119,7 +119,7 @@ export function ReviewBoard({ ctx }: { ctx: AppCtx }) {
                         void changeFormats(hiddenFormats, event.target.checked)
                       }
                     />
-                    Hide recaps
+                    {t("Hide recaps")}
                   </label>
                 )}
                 {!manga &&
@@ -147,7 +147,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                     }}
                   >
                     <label>
-                      Anime title, provider URL, or ID
+                      {t("Anime title, provider URL, or ID")}
                       <input
                         type="search"
                         required
@@ -166,7 +166,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                     <section className="panel">
                       <h2>Results for {lookupResults.query}</h2>
                       {lookupResults.items.length === 0 && (
-                        <p>No results on AniList for this search.</p>
+                        <p>{t("No results on AniList for this search.")}</p>
                       )}
                       {lookupResults.items.map((media) => {
                         const restriction = lookupRestriction(media);
@@ -472,7 +472,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                         setSelected([]);
                       }}
                     >
-                      Previous page
+                      {t("Previous page")}
                     </button>
                     <span>
                       {gridIndex + 1} /{" "}
@@ -487,7 +487,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                         setSelected([]);
                       }}
                     >
-                      Next page
+                      {t("Next page")}
                     </button>
                   </div>
                 </>

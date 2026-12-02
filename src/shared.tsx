@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Aperture, ArrowRight, Ban, BookmarkPlus, CircleMinus, Play, Square, UserCircle, Archive, BarChart3, Calendar, Check, Compass, Grid2X2, House, Layers, Heart, Settings2, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -282,7 +283,7 @@ export function Modal({
     >
       {children}
       {!hideCancel && <button type="button" onClick={onClose}>
-        Cancel
+        {t("Cancel")}
       </button>}
     </dialog>
   );

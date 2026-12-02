@@ -85,7 +85,7 @@ export function UpdateBanner() {
   return (
     <aside className="update-banner" role="status" aria-live="polite">
       {phase.kind === "checking" && (
-        <p><RefreshCw size={14} className="spin" aria-hidden="true" /> Checking for updates…</p>
+        <p><RefreshCw size={14} className="spin" aria-hidden="true" /> {t("Checking for updates…")}</p>
       )}
       {phase.kind === "latest" && (<><p>{t("AniRecall is up to date.")}</p>{close}</>)}
       {phase.kind === "error" && (<><p>Couldn't update: {phase.message}</p>{close}</>)}

@@ -39,7 +39,7 @@ function App() {
           <button
             className="brand"
             onClick={() => go("home")}
-            aria-label="AniRecall home"
+            aria-label={t("AniRecall home")}
             disabled={!!busy}
           >
             <img width="30" height="30" src="/brand/mark.svg" alt="" />
@@ -52,7 +52,7 @@ function App() {
           <label className="theme-menu">
             <span>{t("Theme")}</span>
             <select
-              aria-label="Theme"
+              aria-label={t("Theme")}
               value={themeChoice}
               disabled={!!busy}
               onChange={(event) => {
@@ -73,13 +73,13 @@ function App() {
               <div
                 className="window-controls"
                 role="group"
-                aria-label="Window controls"
+                aria-label={t("Window controls")}
               >
                 <button
                   className="window-control"
                   type="button"
-                  title="Minimize window"
-                  aria-label="Minimize window"
+                  title={t("Minimize window")}
+                  aria-label={t("Minimize window")}
                   onClick={() => void getCurrentWindow().minimize()}
                 >
                   <Minus size={16} />
@@ -87,8 +87,8 @@ function App() {
                 <button
                   className="window-control window-close"
                   type="button"
-                  title="Close AniRecall"
-                  aria-label="Close AniRecall"
+                  title={t("Close AniRecall")}
+                  aria-label={t("Close AniRecall")}
                   onClick={() => void getCurrentWindow().close()}
                 >
                   <X size={17} />
@@ -98,7 +98,7 @@ function App() {
           )}
         </header>
         {starting && (
-          <section className="startup" aria-label="Starting AniRecall">
+          <section className="startup" aria-label={t("Starting AniRecall")}>
             <div className="startup-card">
               <img src="/brand/mark.svg" width="36" height="36" alt="" />
               <h1>AniRecall</h1>
@@ -110,7 +110,7 @@ function App() {
               <div
                 className="startup-progress"
                 role="progressbar"
-                aria-label="Loading library"
+                aria-label={t("Loading library")}
               >
                 <span />
               </div>
@@ -130,7 +130,7 @@ function App() {
                 page === "stats") && (
                 <select
                   className="library-switch"
-                  aria-label="Library type"
+                  aria-label={t("Library type")}
                   value={kind}
                   disabled={!!busy}
                   onChange={(event) =>
@@ -157,7 +157,7 @@ function App() {
             {busy && busy !== "Saving review" && (
               <p className="message">
                 <RefreshCw className="spin" size={16} />
-                {busy}
+                {t(busy)}
                 {busy === "AniList"
                   ? " · " + count + " " + "entries imported"
                   : ""}
@@ -169,13 +169,13 @@ function App() {
                 animate={{ opacity: 1, y: 0 }}
                 className="message success"
               >
-                {notice}
+                {t(notice)}
               </motion.p>
             )}
           </div>
           {err && (
             <div className="message error" role="alert">
-              <p>{err}</p>
+              <p>{t(err.replace(/^Error: /, ""))}</p>
               <button
                 type="button"
                 onClick={() =>

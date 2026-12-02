@@ -8,7 +8,7 @@ export function BlacklistDialog({ ctx }: { ctx: AppCtx }) {
   const { busy, blacklistTarget, setBlacklistTarget, blacklistSeries } = ctx;
   return (
     <Modal onClose={() => setBlacklistTarget(undefined)}>
-              <h2>Blacklist this series?</h2>
+              <h2>{t("Blacklist this series?")}</h2>
               <p>
                 Hide {title(blacklistTarget!)} and related franchise entries from
                 discovery. Your reviews and sync queue stay available.
@@ -18,7 +18,7 @@ export function BlacklistDialog({ ctx }: { ctx: AppCtx }) {
                 disabled={!!busy}
                 onClick={() => void blacklistSeries(blacklistTarget!)}
               >
-                Blacklist series
+                {t("Blacklist series")}
               </button>
             </Modal>
   );
@@ -92,7 +92,7 @@ export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
               <div
                 className="details-content"
                 tabIndex={0}
-                aria-label="Title details"
+                aria-label={t("Title details")}
               >
                 <h3>{t("Synopsis")}</h3>
                 <div className="full-synopsis">
@@ -151,7 +151,7 @@ export function DetailsDialog({ ctx }: { ctx: AppCtx }) {
                         )}
                       </div>
                     ) : (
-                      <p>No character portraits are available.</p>
+                      <p>{t("No character portraits are available.")}</p>
                     )}
                   </>
                 ) : (
@@ -170,7 +170,7 @@ export function ResetDialog({ ctx }: { ctx: AppCtx }) {
   const { busy, setConfirm, resetHistory } = ctx;
   return (
     <Modal onClose={() => setConfirm(undefined)}>
-              <h2>Reset skipped and rejected titles?</h2>
+              <h2>{t("Reset skipped and rejected titles?")}</h2>
               <p>
                 Previously skipped or rejected titles can appear in discovery
                 again.
@@ -180,7 +180,7 @@ export function ResetDialog({ ctx }: { ctx: AppCtx }) {
                 className="primary"
                 onClick={() => void resetHistory()}
               >
-                Clear these reviews
+                {t("Clear these reviews")}
               </button>
             </Modal>
   );

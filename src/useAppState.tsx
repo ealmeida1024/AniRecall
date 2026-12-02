@@ -1491,7 +1491,7 @@ export function useAppState() {
       className="previous-title"
       disabled={!previous || !!busy}
       onClick={() => void undo()}
-      title="Undo your last local decision (Left Arrow or Backspace)"
+      title={t("Undo your last local decision (Left Arrow or Backspace)")}
       aria-keyshortcuts="ArrowLeft Backspace"
     >
       <ArrowLeft size={15} />
@@ -1507,15 +1507,15 @@ export function useAppState() {
       key={action.id}
       className={action.id === "watched" ? "primary" : ""}
       disabled={!!busy || disabled}
-      title={
+      title={t(
         manga
           ? action.help
               .replaceAll("episodes", "chapters")
               .replaceAll("watched", "read")
               .replaceAll("watching", "reading")
               .replaceAll("plan-to-watch", "plan-to-read")
-          : action.help
-      }
+          : action.help,
+      )}
       aria-keyshortcuts={action.key}
       onClick={run}
     >
@@ -1545,7 +1545,7 @@ export function useAppState() {
     <div
       className="actions review-actions"
       role="group"
-      aria-label="Review decisions"
+      aria-label={t("Review decisions")}
     >
       {showReviewHistory && previousButton}
       {reviewActions.map((action) =>
@@ -1556,9 +1556,9 @@ export function useAppState() {
         ),
       )}
       <span className="review-status" role="status">
-        {prefetching ? "Loading upcoming titles…" : notice || "Ready to review"}
+        {t(prefetching ? "Loading upcoming titles…" : notice || "Ready to review")}
       </span>
-      <span className="review-progress" aria-label="Session progress">
+      <span className="review-progress" aria-label={t("Session progress")}>
         {t("Reviewed this session")}: {reviewedThisSession}
         {" · "}
         {(page === "taste" ? preferred : filtered).length}
@@ -1913,15 +1913,17 @@ export function useAppState() {
         (!!lookupSelection || rewound?.mode === "lookup")) ||
       (["grid", "franchise", "season"].includes(page) &&
         rewound?.mode === page));
-  function topNav(key: Page, compact = false) {
+  function topNav(key: Page, compactLayout = false) {
     const [, label, Icon] = nav.find((entry) => entry[0] === key)!;
+    // Translated menu names run long, so the desktop bar uses the short names too.
+    const compact = compactLayout || (local.language ?? detectLang()) !== "en";
     return (
       <button
         key={key}
         className={page === key ? "active" : ""}
         aria-current={page === key ? "page" : undefined}
-        aria-label={label}
-        title={label}
+        aria-label={t(label)}
+        title={t(label)}
         disabled={!!busy}
         onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
@@ -1960,7 +1962,7 @@ export function useAppState() {
               .map(([key]) => topNav(key))}
             <button
               type="button"
-              title="Open PayPal to choose your donation amount"
+              title={t("Open PayPal to choose your donation amount")}
               disabled={!!busy}
               onClick={(event) => {
                 event.currentTarget.closest("details")?.removeAttribute("open");

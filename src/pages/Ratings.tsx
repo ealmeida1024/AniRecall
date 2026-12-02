@@ -31,7 +31,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                     <div
                       className="actions rating-scores"
                       role="group"
-                      aria-label="Score out of 10"
+                      aria-label={t("Score out of 10")}
                     >
                       {Array.from({ length: 10 }, (_, i) => i + 1).map(
                         (score) => (
@@ -67,7 +67,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
               )}
               {canRate && !ratingTitle && (
                 <p>
-                  All available unrated titles have been reviewed or skipped.
+                  {t("All available unrated titles have been reviewed or skipped.")}
                 </p>
               )}
               {canRate &&
@@ -94,7 +94,7 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                       })
                     }
                   >
-                    Review skipped titles again
+                    {t("Review skipped titles again")}
                   </button>
                 )}
                 <button
@@ -122,7 +122,7 @@ export function RatingConfirm({ ctx }: { ctx: AppCtx }) {
   return (
     <Modal onClose={() => setRatingConfirm(false)}>
               <h2>Sync ratings to {providerName}?</h2>
-              <p>Only scores on still-unrated entries are updated.</p>
+              <p>{t("Only scores on still-unrated entries are updated.")}</p>
               <ul className="details-content">
                 {pendingRatings.map((rating) => (
                   <li key={rating.mediaId}>
@@ -134,7 +134,7 @@ export function RatingConfirm({ ctx }: { ctx: AppCtx }) {
                 ))}
               </ul>
               <button className="primary" onClick={() => void syncRatings()}>
-                Confirm rating sync
+                {t("Confirm rating sync")}
               </button>
             </Modal>
   );

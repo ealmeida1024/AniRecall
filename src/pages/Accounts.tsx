@@ -57,7 +57,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                             )
                           }
                         >
-                          AniList developer settings
+                          {t("AniList developer settings")}
                         </button>
                         . Set its redirect URL to{" "}
                         <code>https://anilist.co/api/v2/oauth/pin</code>.
@@ -83,7 +83,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                             )
                           }
                         >
-                          Authorize in browser
+                          {t("Authorize in browser")}
                         </button>
                       </div>
                       <form
@@ -94,7 +94,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                         }}
                       >
                         <label>
-                          Access token
+                          {t("Access token")}
                           <input
                             type="password"
                             autoComplete="off"
@@ -107,7 +107,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                           className="primary"
                           disabled={!!busy || !secret.trim()}
                         >
-                          Connect AniList
+                          {t("Connect AniList")}
                         </button>
                       </form>
                     </details>
@@ -133,7 +133,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                             )
                           }
                         >
-                          MyAnimeList API configuration
+                          {t("MyAnimeList API configuration")}
                         </button>{" "}
                         and set its redirect URL to{" "}
                         <code>http://localhost:42873/callback</code>.
@@ -158,12 +158,12 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                           className="primary"
                           disabled={!!busy || !malClient.trim()}
                         >
-                          Connect MyAnimeList
+                          {t("Connect MyAnimeList")}
                         </button>
                       </form>
                     </details>
                   ) : (
-                    <p>Available in the Windows app.</p>
+                    <p>{t("Available in the Windows app.")}</p>
                   )}
                 </section>
               </div>
@@ -209,7 +209,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                           )
                         }
                       >
-                        Simkl developer settings
+                        {t("Simkl developer settings")}
                       </button>{" "}
                       and paste its client ID. Import only.
                     </p>
@@ -230,7 +230,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                     </div>
                     {simklCode && (
                       <p className="message" role="status">
-                        Enter the code <strong>{simklCode}</strong> on the
+                        {t("Enter the code")} <strong>{simklCode}</strong> on the
                         Simkl page that just opened. This page continues by
                         itself.
                       </p>
@@ -241,10 +241,7 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
               <section className="panel">
                 <h2>{t("Your data")}</h2>
                 <p>
-                  Credentials are stored in Windows Credential Manager. Reviews
-                  and pending changes are stored separately for each account on
-                  this device. Sync sends previewed changes to the selected
-                  provider after confirmation.
+                  {t("Sign-ins are kept in your system's secure credential store. Reviews and pending changes are stored separately for each account on this device. Sync sends previewed changes to the selected provider only after you confirm.")}
                 </p>
               </section>
             </div>

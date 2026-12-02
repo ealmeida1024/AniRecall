@@ -11,7 +11,7 @@ export type Lang = keyof typeof languages;
 let current: Lang = "en";
 export const setLang = (lang?: string) => {
   current = lang && lang in languages ? (lang as Lang) : "en";
-  document.documentElement.lang = current;
+  if (typeof document !== "undefined") document.documentElement.lang = current;
 };
 export function detectLang(): Lang {
   const code = (navigator.language || "en").slice(0, 2);
@@ -20,13 +20,27 @@ export function detectLang(): Lang {
 
 /** Translate a UI string. Unknown strings and English return the input unchanged. */
 export function t(text: string): string {
-  if (current === "en") return text;
-  return dict[text]?.[langIndex[current]] ?? text;
+  if (current === "en" || !text) return text;
+  const exact = dict[text]?.[langIndex[current]];
+  if (exact) return exact;
+  // "Ratings synced: 3" → translate the label before the colon, keep the value.
+  const split = text.match(/^([^:]{3,80}):\s+(.+)$/);
+  if (split) {
+    const label = dict[split[1] + ":"]?.[langIndex[current]];
+    if (label) return label + " " + split[2];
+  }
+  // "Opening AniList" → translate the verb, keep the name.
+  const opening = text.match(/^(Opening|Importing|Waiting for) (.+)$/);
+  if (opening) {
+    const verb = dict[opening[1]]?.[langIndex[current]];
+    if (verb) return verb + " " + opening[2];
+  }
+  return text;
 }
 const langIndex = { es: 0, pt: 1, ru: 2, ja: 3 } as const;
 
 // [Spanish, Portuguese, Russian, Japanese]
-const dict: Record<string, [string, string, string, string]> = {
+export const dict: Record<string, [string, string, string, string]> = {
   // Navigation
   Home: ["Inicio", "Início", "Главная", "ホーム"],
   "Smart Discovery": ["Descubrimiento inteligente", "Descoberta inteligente", "Умный поиск", "スマート発見"],
@@ -204,4 +218,196 @@ const dict: Record<string, [string, string, string, string]> = {
   "AniRecall is up to date.": ["AniRecall está actualizado.", "O AniRecall está atualizado.", "Установлена последняя версия.", "AniRecallは最新です。"],
   "Copy error details": ["Copiar detalles del error", "Copiar detalhes do erro", "Скопировать ошибку", "エラー詳細をコピー"],
   "Report it on GitHub": ["Reportarlo en GitHub", "Reportar no GitHub", "Сообщить на GitHub", "GitHubで報告"],
+  // ---- Setup guide
+  "Quickest:": ["Lo más rápido:", "O mais rápido:", "Быстрее всего:", "いちばん簡単:"],
+  "Open Accounts, type your AniList or Kitsu username and choose Import. Your list must be public. It takes under a minute and lets you review everything, but not sync.": [
+    "Abre Cuentas, escribe tu usuario de AniList o Kitsu y elige Importar. Tu lista debe ser pública. Tarda menos de un minuto y te permite revisar todo, pero no sincronizar.",
+    "Abra Contas, digite seu usuário do AniList ou Kitsu e escolha Importar. Sua lista precisa ser pública. Leva menos de um minuto e permite revisar tudo, mas não sincronizar.",
+    "Откройте «Аккаунты», введите имя пользователя AniList или Kitsu и нажмите «Импорт». Список должен быть публичным. Это займёт меньше минуты: оценивать можно всё, но без синхронизации.",
+    "「アカウント」を開き、AniListまたはKitsuのユーザー名を入力して取り込みます。リストは公開されている必要があります。1分以内に終わり、すべてレビューできますが同期はできません。",
+  ],
+  "To sync changes back:": ["Para sincronizar los cambios:", "Para sincronizar as mudanças:", "Чтобы синхронизировать изменения:", "変更を同期するには:"],
+  "In Accounts, open Sign in to AniList (or MyAnimeList), create a free app on that site using the link shown, paste its client ID and approve in your browser.": [
+    "En Cuentas, abre Iniciar sesión en AniList (o MyAnimeList), crea una app gratuita en ese sitio con el enlace que aparece, pega su ID de cliente y aprueba en tu navegador.",
+    "Em Contas, abra Entrar no AniList (ou MyAnimeList), crie um app gratuito nesse site pelo link mostrado, cole o ID do cliente e aprove no navegador.",
+    "В «Аккаунтах» откройте «Войти в AniList» (или MyAnimeList), создайте бесплатное приложение на сайте по ссылке, вставьте его ID клиента и подтвердите в браузере.",
+    "「アカウント」で「AniListにサインイン」（またはMyAnimeList）を開き、表示されたリンクから無料アプリを作成してクライアントIDを貼り付け、ブラウザで承認します。",
+  ],
+  "Simkl:": ["Simkl:", "Simkl:", "Simkl:", "Simkl:"],
+  "Create a free app in Simkl developer settings, paste its client ID in Accounts, and enter the short code Simkl shows you.": [
+    "Crea una app gratuita en la configuración de desarrollador de Simkl, pega su ID de cliente en Cuentas e introduce el código corto que te muestra Simkl.",
+    "Crie um app gratuito nas configurações de desenvolvedor do Simkl, cole o ID do cliente em Contas e digite o código curto que o Simkl mostrar.",
+    "Создайте бесплатное приложение в настройках разработчика Simkl, вставьте ID клиента в «Аккаунтах» и введите короткий код, который покажет Simkl.",
+    "Simklの開発者設定で無料アプリを作成し、クライアントIDを「アカウント」に貼り付けて、Simklに表示される短いコードを入力します。",
+  ],
+  "Then:": ["Después:", "Depois:", "Затем:", "その後:"],
+  "Pick Smart Discovery and answer one title at a time. Nothing is sent to your account until you open Pending Sync and confirm.": [
+    "Elige Descubrimiento inteligente y responde título por título. No se envía nada a tu cuenta hasta que abras Sincronización pendiente y confirmes.",
+    "Escolha Descoberta inteligente e responda um título por vez. Nada é enviado para sua conta até você abrir Sincronização pendente e confirmar.",
+    "Выберите «Умный поиск» и отвечайте по одному тайтлу. В аккаунт ничего не отправится, пока вы не откроете «Ожидает синхронизации» и не подтвердите.",
+    "「スマート発見」で1作品ずつ答えてください。「同期待ち」を開いて確定するまで、アカウントには何も送信されません。",
+  ],
+  // ---- Accounts
+  "Import a public profile, or connect your account to include private titles and sync on desktop.": [
+    "Importa un perfil público o conecta tu cuenta para incluir títulos privados y sincronizar en el escritorio.",
+    "Importe um perfil público ou conecte sua conta para incluir títulos privados e sincronizar no computador.",
+    "Импортируйте публичный профиль или подключите аккаунт, чтобы видеть скрытые тайтлы и синхронизировать на компьютере.",
+    "公開プロフィールを取り込むか、アカウントを接続して非公開作品の表示とデスクトップでの同期を有効にします。",
+  ],
+  "AniList developer settings": ["configuración de desarrollador de AniList", "configurações de desenvolvedor do AniList", "настройки разработчика AniList", "AniListの開発者設定"],
+  "Authorize in browser": ["Autorizar en el navegador", "Autorizar no navegador", "Разрешить в браузере", "ブラウザで承認"],
+  "Access token": ["Token de acceso", "Token de acesso", "Токен доступа", "アクセストークン"],
+  "Connect AniList": ["Conectar AniList", "Conectar AniList", "Подключить AniList", "AniListを接続"],
+  "Sign in with your own MyAnimeList application to import the full list and sync confirmed changes on desktop.": [
+    "Inicia sesión con tu propia aplicación de MyAnimeList para importar la lista completa y sincronizar los cambios confirmados en el escritorio.",
+    "Entre com seu próprio aplicativo do MyAnimeList para importar a lista completa e sincronizar as mudanças confirmadas no computador.",
+    "Войдите через своё приложение MyAnimeList, чтобы импортировать весь список и синхронизировать подтверждённые изменения на компьютере.",
+    "自分のMyAnimeListアプリでサインインすると、リスト全体を取り込み、確定した変更をデスクトップで同期できます。",
+  ],
+  "MyAnimeList API configuration": ["configuración de la API de MyAnimeList", "configuração da API do MyAnimeList", "настройки API MyAnimeList", "MyAnimeList API設定"],
+  "Connect MyAnimeList": ["Conectar MyAnimeList", "Conectar MyAnimeList", "Подключить MyAnimeList", "MyAnimeListを接続"],
+  "Available in the Windows app.": ["Disponible en la app de Windows.", "Disponível no app para Windows.", "Доступно в приложении для Windows.", "Windowsアプリで利用できます。"],
+  "Import a public Kitsu library (anime or manga). Import only: your reviews stay in AniRecall.": [
+    "Importa una lista pública de Kitsu (anime o manga). Solo importación: tus revisiones se quedan en AniRecall.",
+    "Importe uma lista pública do Kitsu (anime ou mangá). Só importação: suas revisões ficam no AniRecall.",
+    "Импорт публичного списка Kitsu (аниме или манга). Только импорт: ваши оценки остаются в AniRecall.",
+    "Kitsuの公開ライブラリ（アニメ・マンガ）を取り込みます。取り込みのみで、レビューはAniRecallに保存されます。",
+  ],
+  "Simkl developer settings": ["configuración de desarrollador de Simkl", "configurações de desenvolvedor do Simkl", "настройки разработчика Simkl", "Simklの開発者設定"],
+  "Enter the code": ["Introduce el código", "Digite o código", "Введите код", "コードを入力:"],
+  "on the Simkl page that just opened. This page continues by itself.": [
+    "en la página de Simkl que se acaba de abrir. Esta página continuará sola.",
+    "na página do Simkl que acabou de abrir. Esta página continua sozinha.",
+    "на открывшейся странице Simkl. Здесь всё продолжится автоматически.",
+    "（開いたSimklのページで入力してください。この画面は自動で続行します）",
+  ],
+  // ---- Dialogs
+  Cancel: ["Cancelar", "Cancelar", "Отмена", "キャンセル"],
+  "Blacklist this series?": ["¿Añadir esta serie a la lista negra?", "Colocar esta série na lista negra?", "Добавить серию в чёрный список?", "このシリーズを除外しますか？"],
+  "Blacklist series": ["Añadir a la lista negra", "Colocar na lista negra", "В чёрный список", "シリーズを除外"],
+  "Choose a title to undo it and the unsynced decisions made after it.": [
+    "Elige un título para deshacerlo junto con las decisiones sin sincronizar posteriores.",
+    "Escolha um título para desfazê-lo junto com as decisões não sincronizadas feitas depois.",
+    "Выберите тайтл, чтобы отменить его и все несинхронизированные решения после него.",
+    "取り消す作品を選ぶと、それ以降の未同期の判断もまとめて取り消されます。",
+  ],
+  "No character portraits are available.": ["No hay retratos de personajes disponibles.", "Não há retratos de personagens disponíveis.", "Портретов персонажей нет.", "キャラクター画像はありません。"],
+  "Reset skipped and rejected titles?": ["¿Restablecer los títulos saltados y rechazados?", "Redefinir títulos pulados e rejeitados?", "Сбросить пропущенные и отклонённые тайтлы?", "スキップ・除外した作品をリセットしますか？"],
+  "Previously skipped or rejected titles can appear in discovery again.": [
+    "Los títulos que saltaste o rechazaste podrán volver a aparecer.",
+    "Títulos pulados ou rejeitados poderão aparecer de novo na descoberta.",
+    "Пропущенные и отклонённые тайтлы снова смогут появляться.",
+    "スキップ・除外した作品が再び表示されるようになります。",
+  ],
+  "Clear these reviews": ["Borrar estas revisiones", "Limpar estas revisões", "Очистить эти оценки", "これらのレビューを消去"],
+  "Title details": ["Detalles del título", "Detalhes do título", "О тайтле", "作品の詳細"],
+  // ---- Discovery
+  "Release year": ["Año de estreno", "Ano de lançamento", "Год выхода", "放送年"],
+  "Release season": ["Temporada de estreno", "Temporada de lançamento", "Сезон выхода", "放送シーズン"],
+  "Choose genres in order of preference. Other genres still appear.": [
+    "Elige géneros por orden de preferencia. Los demás géneros siguen apareciendo.",
+    "Escolha gêneros por ordem de preferência. Os outros gêneros continuam aparecendo.",
+    "Выберите жанры по порядку предпочтения. Остальные жанры тоже будут показываться.",
+    "好きな順にジャンルを選んでください。ほかのジャンルも引き続き表示されます。",
+  ],
+  "Hide recaps": ["Ocultar resúmenes", "Ocultar recapitulações", "Скрыть рекапы", "総集編を隠す"],
+  "Anime title, provider URL, or ID": ["Título, URL del sitio o ID", "Título, URL do site ou ID", "Название, ссылка или ID", "作品名・URL・ID"],
+  "No results on AniList for this search.": ["No hay resultados en AniList para esta búsqueda.", "Nenhum resultado no AniList para esta busca.", "На AniList ничего не найдено.", "AniListで該当する結果はありません。"],
+  "Previous page": ["Página anterior", "Página anterior", "Предыдущая страница", "前のページ"],
+  "Next page": ["Página siguiente", "Próxima página", "Следующая страница", "次のページ"],
+  // ---- Review action tooltips
+  "Queue as completed with all known episodes watched.": ["Marcar como completado con todos los episodios vistos.", "Marcar como completo com todos os episódios assistidos.", "Отметить как просмотренное полностью.", "全話視聴済みとして登録します。"],
+  "Hide this title and its known sequel chain from discovery.": ["Ocultar este título y sus secuelas conocidas.", "Ocultar este título e suas continuações conhecidas.", "Скрыть тайтл и известные продолжения.", "この作品と既知の続編を非表示にします。"],
+  "Queue as currently watching with zero episodes recorded.": ["Marcar como viendo, sin episodios registrados.", "Marcar como assistindo, sem episódios registrados.", "Отметить как «смотрю» без серий.", "視聴中（0話）として登録します。"],
+  "Queue this title for your plan-to-watch list.": ["Añadir a tu lista de pendientes.", "Adicionar à sua lista para assistir.", "Добавить в список «в планах».", "視聴予定リストに追加します。"],
+  "Queue as dropped with zero episodes recorded.": ["Marcar como abandonado, sin episodios registrados.", "Marcar como abandonado, sem episódios registrados.", "Отметить как брошенное без серий.", "中断（0話）として登録します。"],
+  "Open confirmation to hide this series and its known franchise entries.": ["Confirmar para ocultar esta serie y su franquicia conocida.", "Confirmar para ocultar esta série e a franquia conhecida.", "Подтвердить скрытие серии и всей известной франшизы.", "このシリーズと関連作品を非表示にする確認を開きます。"],
+  "Move to the next title without adding this one to your sync queue.": ["Pasar al siguiente título sin añadir este a la cola.", "Ir ao próximo título sem adicionar este à fila.", "Перейти к следующему, не добавляя этот в очередь.", "同期キューに入れずに次の作品へ進みます。"],
+  "Queue as completed with all known chapters read.": ["Marcar como completado con todos los capítulos leídos.", "Marcar como completo com todos os capítulos lidos.", "Отметить как прочитанное полностью.", "全話読了として登録します。"],
+  "Queue as currently reading with zero chapters recorded.": ["Marcar como leyendo, sin capítulos registrados.", "Marcar como lendo, sem capítulos registrados.", "Отметить как «читаю» без глав.", "読書中（0話）として登録します。"],
+  "Queue this title for your plan-to-read list.": ["Añadir a tu lista de lectura pendiente.", "Adicionar à sua lista para ler.", "Добавить в список «в планах».", "読む予定リストに追加します。"],
+  "Queue as dropped with zero chapters recorded.": ["Marcar como abandonado, sin capítulos registrados.", "Marcar como abandonado, sem capítulos registrados.", "Отметить как брошенное без глав.", "中断（0話）として登録します。"],
+  "Undo your last local decision (Left Arrow or Backspace)": ["Deshacer tu última decisión (Flecha izquierda o Retroceso)", "Desfazer sua última decisão (Seta esquerda ou Backspace)", "Отменить последнее решение (← или Backspace)", "直前の判断を取り消す（←またはBackspace）"],
+  // ---- Ratings, sync, settings, misc
+  "All available unrated titles have been reviewed or skipped.": ["Ya revisaste o saltaste todos los títulos sin puntuar.", "Você já revisou ou pulou todos os títulos sem nota.", "Все тайтлы без оценки просмотрены или пропущены.", "未評価の作品はすべて評価またはスキップ済みです。"],
+  "Review skipped titles again": ["Volver a revisar los saltados", "Revisar os pulados de novo", "Вернуться к пропущенным", "スキップした作品をもう一度"],
+  "Confirm rating sync": ["Confirmar sincronización de puntuaciones", "Confirmar sincronização de notas", "Подтвердить синхронизацию оценок", "評価の同期を確定"],
+  "Score out of 10": ["Puntuación sobre 10", "Nota de 0 a 10", "Оценка из 10", "10点満点で評価"],
+  "Only scores on still-unrated entries are updated.": ["Solo se actualizan las entradas que aún no tienen puntuación.", "Só são atualizadas as entradas ainda sem nota.", "Обновляются только записи без оценки.", "未評価の項目のみ更新されます。"],
+  "Rate unscored anime you're watching or have finished.": ["Puntúa el anime sin nota que estás viendo o ya terminaste.", "Dê nota aos animes sem nota que você está assistindo ou já terminou.", "Оцените аниме без оценки, которое вы смотрите или досмотрели.", "視聴中・視聴済みで未評価のアニメを評価します。"],
+  "Rate unscored manga you're reading or have finished.": ["Puntúa el manga sin nota que estás leyendo o ya terminaste.", "Dê nota aos mangás sem nota que você está lendo ou já terminou.", "Оцените мангу без оценки, которую вы читаете или дочитали.", "読書中・読了済みで未評価のマンガを評価します。"],
+  "Nothing synced yet. Titles you sync appear here, and you can undo each one.": ["Aún no has sincronizado nada. Aquí aparecerán los títulos sincronizados y podrás deshacer cada uno.", "Nada sincronizado ainda. Os títulos sincronizados aparecem aqui e você pode desfazer cada um.", "Пока ничего не синхронизировано. Здесь появятся тайтлы, и каждый можно будет отменить.", "まだ同期していません。同期した作品はここに表示され、個別に取り消せます。"],
+  "Back up your reviews, ratings and blacklist to a file, or load a backup on another computer. Importing keeps the newer review of each title and never syncs anything by itself.": [
+    "Guarda tus revisiones, puntuaciones y lista negra en un archivo, o carga una copia en otro equipo. Al importar se conserva la revisión más reciente de cada título y nunca se sincroniza nada automáticamente.",
+    "Salve suas revisões, notas e lista negra em um arquivo ou carregue um backup em outro computador. A importação mantém a revisão mais recente de cada título e nunca sincroniza nada sozinha.",
+    "Сохраните оценки, решения и чёрный список в файл или загрузите копию на другом компьютере. При импорте сохраняется более новое решение по каждому тайтлу, и ничего не синхронизируется само.",
+    "レビュー・評価・除外リストをファイルに保存したり、別のPCで読み込んだりできます。読み込み時は作品ごとに新しい方のレビューを残し、自動で同期はしません。",
+  ],
+  "Every review counts toward your progress.": ["Cada revisión cuenta para tu progreso.", "Cada revisão conta para o seu progresso.", "Каждая оценка идёт в прогресс.", "レビューするたびに進捗が増えます。"],
+  "Franchise coverage": ["Cobertura de franquicias", "Cobertura de franquias", "Охват франшиз", "シリーズ網羅率"],
+  "Checking for updates…": ["Buscando actualizaciones…", "Verificando atualizações…", "Проверка обновлений…", "アップデートを確認中…"],
+  "Session progress": ["Progreso de la sesión", "Progresso da sessão", "Прогресс сессии", "セッションの進捗"],
+  "Review decisions": ["Decisiones", "Decisões", "Решения", "判断"],
+  "Window controls": ["Controles de ventana", "Controles da janela", "Управление окном", "ウィンドウ操作"],
+  "Library type": ["Tipo de lista", "Tipo de lista", "Тип списка", "ライブラリの種類"],
+  "Starting AniRecall": ["Iniciando AniRecall", "Iniciando o AniRecall", "Запуск AniRecall", "AniRecallを起動中"],
+  "Opening your library…": ["Abriendo tu lista…", "Abrindo sua lista…", "Открываем список…", "ライブラリを開いています…"],
+  "Loading library": ["Cargando lista", "Carregando lista", "Загрузка списка", "ライブラリを読み込み中"],
+  "Open PayPal to choose your donation amount": ["Abrir PayPal para elegir el importe", "Abrir o PayPal para escolher o valor", "Открыть PayPal и выбрать сумму", "PayPalで金額を選んで寄付"],
+  // ---- Progress messages
+  Opening: ["Abriendo", "Abrindo", "Открываем", "開いています:"],
+  Importing: ["Importando", "Importando", "Импорт:", "取り込み中:"],
+  "Waiting for": ["Esperando a", "Aguardando", "Ожидание:", "待機中:"],
+  "Importing public AniList profile": ["Importando perfil público de AniList", "Importando perfil público do AniList", "Импорт публичного профиля AniList", "AniListの公開プロフィールを取り込み中"],
+  "Importing Kitsu library": ["Importando lista de Kitsu", "Importando lista do Kitsu", "Импорт списка Kitsu", "Kitsuのライブラリを取り込み中"],
+  "Importing Simkl library": ["Importando lista de Simkl", "Importando lista do Simkl", "Импорт списка Simkl", "Simklのライブラリを取り込み中"],
+  "Importing MyAnimeList library": ["Importando lista de MyAnimeList", "Importando lista do MyAnimeList", "Импорт списка MyAnimeList", "MyAnimeListのライブラリを取り込み中"],
+  "Waiting for Simkl": ["Esperando a Simkl", "Aguardando o Simkl", "Ожидание Simkl", "Simklを待っています"],
+  "Waiting for MyAnimeList authorization": ["Esperando la autorización de MyAnimeList", "Aguardando autorização do MyAnimeList", "Ожидание разрешения MyAnimeList", "MyAnimeListの承認を待っています"],
+  "Disconnecting account": ["Desconectando cuenta", "Desconectando conta", "Отключение аккаунта", "アカウントを切断中"],
+  "Finding recommendations": ["Buscando recomendaciones", "Buscando recomendações", "Поиск рекомендаций", "おすすめを検索中"],
+  "Finding titles": ["Buscando títulos", "Buscando títulos", "Поиск тайтлов", "作品を検索中"],
+  "Searching AniList": ["Buscando en AniList", "Pesquisando no AniList", "Поиск на AniList", "AniListを検索中"],
+  "Blacklisting series": ["Añadiendo a la lista negra", "Colocando na lista negra", "Добавление в чёрный список", "シリーズを除外中"],
+  "Updating blacklist": ["Actualizando lista negra", "Atualizando lista negra", "Обновление чёрного списка", "除外リストを更新中"],
+  "Saving release filters": ["Guardando filtros", "Salvando filtros", "Сохранение фильтров", "フィルターを保存中"],
+  "Saving genre priorities": ["Guardando prioridades de género", "Salvando prioridades de gênero", "Сохранение приоритетов жанров", "ジャンル優先度を保存中"],
+  "Saving format filters": ["Guardando filtros de formato", "Salvando filtros de formato", "Сохранение фильтров формата", "形式フィルターを保存中"],
+  "Saving review": ["Guardando revisión", "Salvando revisão", "Сохранение решения", "レビューを保存中"],
+  "Saving rating": ["Guardando puntuación", "Salvando nota", "Сохранение оценки", "評価を保存中"],
+  "Restoring title": ["Restaurando título", "Restaurando título", "Восстановление тайтла", "作品を戻しています"],
+  "Verifying ratings": ["Verificando puntuaciones", "Verificando notas", "Проверка оценок", "評価を確認中"],
+  "Verifying account and list": ["Verificando cuenta y lista", "Verificando conta e lista", "Проверка аккаунта и списка", "アカウントとリストを確認中"],
+  "Verifying addition": ["Verificando adición", "Verificando adição", "Проверка добавления", "追加内容を確認中"],
+  "Clearing review history": ["Borrando historial", "Limpando histórico", "Очистка истории", "履歴を消去中"],
+  "Importing backup": ["Importando copia", "Importando backup", "Импорт копии", "バックアップを読み込み中"],
+  "Loading details": ["Cargando detalles", "Carregando detalhes", "Загрузка подробностей", "詳細を読み込み中"],
+  Saving: ["Guardando", "Salvando", "Сохранение", "保存中"],
+  "Opening PayPal": ["Abriendo PayPal", "Abrindo o PayPal", "Открываем PayPal", "PayPalを開いています"],
+  "Restoring skipped titles": ["Restaurando títulos saltados", "Restaurando títulos pulados", "Возврат пропущенных", "スキップした作品を戻しています"],
+  // ---- Results and errors
+  "Ratings synced:": ["Puntuaciones sincronizadas:", "Notas sincronizadas:", "Оценок синхронизировано:", "同期した評価:"],
+  "Added:": ["Añadidos:", "Adicionados:", "Добавлено:", "追加:"],
+  "Could not set the window preset:": ["No se pudo cambiar el tamaño de ventana:", "Não foi possível mudar o tamanho da janela:", "Не удалось изменить размер окна:", "ウィンドウサイズを変更できませんでした:"],
+  "Backup imported:": ["Copia importada:", "Backup importado:", "Копия импортирована:", "バックアップを読み込みました:"],
+  "The imported list belongs to a different account.": ["La lista importada pertenece a otra cuenta.", "A lista importada pertence a outra conta.", "Импортированный список принадлежит другому аккаунту.", "取り込んだリストは別のアカウントのものです。"],
+  "Blacklisted using locally known franchise links.": ["Añadido a la lista negra con las relaciones conocidas.", "Colocado na lista negra usando as relações conhecidas.", "Добавлено по известным связям франшизы.", "既知の関連作品をもとに除外しました。"],
+  "Connect your account to sync ratings.": ["Conecta tu cuenta para sincronizar puntuaciones.", "Conecte sua conta para sincronizar notas.", "Подключите аккаунт для синхронизации оценок.", "評価を同期するにはアカウントを接続してください。"],
+  "Connect the account before syncing.": ["Conecta la cuenta antes de sincronizar.", "Conecte a conta antes de sincronizar.", "Подключите аккаунт перед синхронизацией.", "同期する前にアカウントを接続してください。"],
+  "Connect the account before undoing sync.": ["Conecta la cuenta antes de deshacer la sincronización.", "Conecte a conta antes de desfazer a sincronização.", "Подключите аккаунт, чтобы отменить синхронизацию.", "同期を取り消す前にアカウントを接続してください。"],
+  "The original addition could not be found.": ["No se encontró la adición original.", "A adição original não foi encontrada.", "Исходное добавление не найдено.", "元の追加内容が見つかりません。"],
+  "Copy the token from the AniList page.": ["Copia el token de la página de AniList.", "Copie o token da página do AniList.", "Скопируйте токен со страницы AniList.", "AniListのページからトークンをコピーしてください。"],
+  "That file isn't an AniRecall backup (not valid JSON).": ["Ese archivo no es una copia de AniRecall (JSON no válido).", "Esse arquivo não é um backup do AniRecall (JSON inválido).", "Этот файл не копия AniRecall (неверный JSON).", "AniRecallのバックアップではありません（JSONが無効）。"],
+  "That file isn't an AniRecall backup (no reviews found).": ["Ese archivo no es una copia de AniRecall (no hay revisiones).", "Esse arquivo não é um backup do AniRecall (sem revisões).", "Этот файл не копия AniRecall (нет оценок).", "AniRecallのバックアップではありません（レビューがありません）。"],
+  "Windows desktop required for OAuth and synchronization.": ["Se necesita la app de escritorio para iniciar sesión y sincronizar.", "É preciso o app para computador para entrar e sincronizar.", "Для входа и синхронизации нужно приложение для компьютера.", "サインインと同期にはデスクトップアプリが必要です。"],
+  "Sign-in expired. Connect again in Accounts.": ["La sesión caducó. Vuelve a conectar en Cuentas.", "A sessão expirou. Conecte de novo em Contas.", "Сессия истекла. Подключитесь снова в «Аккаунтах».", "サインインの期限が切れました。「アカウント」で再接続してください。"],
+  "Not found. Check the username.": ["No encontrado. Revisa el nombre de usuario.", "Não encontrado. Confira o nome de usuário.", "Не найдено. Проверьте имя пользователя.", "見つかりません。ユーザー名を確認してください。"],
+  "The Simkl code expired. Start again.": ["El código de Simkl caducó. Empieza de nuevo.", "O código do Simkl expirou. Comece de novo.", "Код Simkl истёк. Начните заново.", "Simklのコードの期限が切れました。最初からやり直してください。"],
+  "Sign-ins are kept in your system's secure credential store. Reviews and pending changes are stored separately for each account on this device. Sync sends previewed changes to the selected provider only after you confirm.": [
+    "Los inicios de sesión se guardan en el almacén seguro de credenciales del sistema. Las revisiones y los cambios pendientes se guardan por separado para cada cuenta en este equipo. La sincronización solo envía los cambios revisados después de que confirmes.",
+    "Os logins ficam no armazenamento seguro de credenciais do sistema. Revisões e mudanças pendentes ficam separadas por conta neste computador. A sincronização só envia as mudanças revisadas depois que você confirma.",
+    "Данные входа хранятся в защищённом хранилище системы. Решения и ожидающие изменения хранятся отдельно для каждого аккаунта на этом устройстве. Синхронизация отправляет проверенные изменения только после вашего подтверждения.",
+    "サインイン情報はシステムの安全な資格情報ストアに保存されます。レビューと保留中の変更はこの端末でアカウントごとに保存され、確定した後にのみ同期されます。",
+  ],
+  "AniRecall home": ["Inicio de AniRecall", "Início do AniRecall", "Главная AniRecall", "AniRecallホーム"],
 };
