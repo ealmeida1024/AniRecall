@@ -3075,3 +3075,30 @@ dialog.panel.library-dialog {
 .manga-shell .file-button:hover { background: var(--active); box-shadow: 3px 3px 0 var(--ink-line); }
 /* CJK headlines: break at phrase boundaries, not mid-word. */
 :lang(ja) .manga-shell :is(h1, h2, h3) { word-break: auto-phrase; line-break: strict; }
+
+/* Watch history import results */
+.manga-shell .history-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  max-height: 420px;
+  overflow: auto;
+}
+.manga-shell .history-list label {
+  display: grid;
+  grid-template-columns: 20px 42px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: var(--rule) solid var(--line);
+  cursor: pointer;
+}
+.manga-shell .history-list label:has(input:checked) { border-color: var(--ink-line); }
+.manga-shell .history-list img { width: 42px; height: 60px; object-fit: cover; }
+.manga-shell .history-list span { display: grid; gap: 2px; min-width: 0; }
+.manga-shell .history-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manga-shell .history-list small { color: var(--muted); font-size: var(--t-xs); }
+.manga-shell .setup-guide ul { margin: 12px 0; padding-left: 22px; display: grid; gap: 8px; max-width: 68ch; }

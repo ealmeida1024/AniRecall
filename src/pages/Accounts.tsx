@@ -4,7 +4,7 @@ import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
+  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (
@@ -238,6 +238,75 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                   </section>
                 )}
               </div>
+              <section className="panel history-import">
+                <h2>{t("Import watch history")}</h2>
+                <p>
+                  {t("Upload your Netflix or Crunchyroll viewing history. AniRecall finds the anime in it that are missing from your list, and you choose which to mark as watched.")}
+                </p>
+                <details className="setup-guide">
+                  <summary>{t("Where do I get the file?")}</summary>
+                  <ul>
+                    <li><strong>Netflix:</strong> {t("Account → Profile → Viewing activity → Download all (NetflixViewingHistory.csv).")}</li>
+                    <li><strong>Crunchyroll:</strong> {t("Request your data in Crunchyroll's privacy settings, then upload the watch history CSV or JSON from the download.")}</li>
+                  </ul>
+                </details>
+                <div className="actions">
+                  <label className="file-button">
+                    <input
+                      type="file"
+                      accept=".csv,.json,text/csv,application/json"
+                      disabled={!!busy}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (file) void importHistory(file);
+                      }}
+                    />
+                    <span>{t("Choose history file")}</span>
+                  </label>
+                </div>
+                {historyMatches && (
+                  <div className="history-results">
+                    <p role="status">
+                      {historyMatches.total} {t("series in the file")} · {historyMatches.matched} {t("found on AniList")} · {historyMatches.matches.length} {t("missing from your list")}
+                    </p>
+                    {historyMatches.matches.length > 0 && (
+                      <>
+                        <ul className="history-list">
+                          {historyMatches.matches.map(({ media, episodes, name }) => (
+                            <li key={media.id}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={historySelected.has(media.id)}
+                                  onChange={(event) => {
+                                    const next = new Set(historySelected);
+                                    if (event.target.checked) next.add(media.id);
+                                    else next.delete(media.id);
+                                    setHistorySelected(next);
+                                  }}
+                                />
+                                <img src={media.coverImage?.large} alt="" loading="lazy" />
+                                <span>
+                                  <strong>{media.title.english || media.title.romaji}</strong>
+                                  <small>{name} · {episodes} {t(episodes === 1 ? "episode in history" : "episodes in history")}</small>
+                                </span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="actions">
+                          <button className="primary" disabled={!!busy || !historySelected.size} onClick={() => void applyHistory()}>
+                            {t("Mark as watched")} ({historySelected.size})
+                          </button>
+                          <button type="button" onClick={() => setHistoryMatches(undefined)}>{t("Cancel")}</button>
+                        </div>
+                        <p className="empty">{t("Marked titles go to Pending Sync. Nothing is sent until you confirm there.")}</p>
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
               <section className="panel">
                 <h2>{t("Your data")}</h2>
                 <p>

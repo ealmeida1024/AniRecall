@@ -456,3 +456,59 @@ export async function saveLocal(data: Local) {
     persistedSnapshot = snapshot;
   } else localStorage.setItem("anirecall", JSON.stringify(data));
 }
+
+/** Look up many titles at once (10 searches per request) and return the best AniList match per name. */
+export async function searchTitles(
+  names: string[],
+  kind: MediaKind = "ANIME",
+  progress: (done: number) => void = () => {},
+  request = graph,
+) {
+  const found = new Map<string, Media>();
+  for (let offset = 0; offset < names.length; offset += 10) {
+    const batch = names.slice(offset, offset + 10);
+    const vars = Object.fromEntries(batch.map((name, i) => ["s" + i, name]));
+    const query =
+      "query(" + batch.map((_, i) => `$s${i}:String`).join(",") + "){" +
+      batch.map((_, i) => `q${i}:Page(perPage:6){media(type:${kind},search:$s${i},isAdult:false){${media} ${related}}}`).join(" ") +
+      "}";
+    const data = await request<Record<string, { media: Media[] }>>(query, vars);
+    batch.forEach((name, i) => {
+      const best = pickBest(name, data["q" + i]?.media ?? []);
+      if (best) found.set(name, best);
+    });
+    progress(Math.min(offset + 10, names.length));
+  }
+  return found;
+}
+
+const words = (text: string) =>
+  text.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter((w) => w.length > 1);
+
+const mainFormats = ["TV", "MOVIE", "ONA", "MANGA", "ONE_SHOT"];
+/** Among plausible matches, prefer an exact title, then a main format (TV/film), then popularity. */
+function pickBest(name: string, candidates: Media[]) {
+  const target = words(name).join(" ");
+  const exact = (m: Media) =>
+    [m.title.english, m.title.romaji].some((t) => t && words(t).join(" ") === target) ? 1 : 0;
+  return candidates
+    .filter((m) => titleMatches(name, m))
+    .sort(
+      (a, b) =>
+        exact(b) - exact(a) ||
+        Number(mainFormats.includes(b.format ?? "")) - Number(mainFormats.includes(a.format ?? "")) ||
+        (b.popularity ?? 0) - (a.popularity ?? 0),
+    )[0];
+}
+
+/** True when most words of the searched name appear in one of the media's titles (avoids matching live-action shows). */
+export function titleMatches(name: string, media: Media) {
+  const wanted = words(name);
+  if (!wanted.length) return false;
+  const titles = [media.title.english, media.title.romaji, ...(media.synonyms ?? [])].filter(Boolean) as string[];
+  return titles.some((title) => {
+    const have = new Set(words(title));
+    const hits = wanted.filter((w) => have.has(w)).length;
+    return hits / wanted.length >= 0.75 && hits / Math.max(have.size, 1) >= 0.5;
+  });
+}

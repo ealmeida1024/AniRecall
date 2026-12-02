@@ -5,9 +5,10 @@ import { ArrowLeft, Check, Film, Ellipsis, Heart, RefreshCw } from "lucide-react
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { currentMonitor, getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { aniListViewer, credentialGraph, setAniListCredential, switchLocal, browse, detail, fetchDiscoveryBatch, lookupAnime, importList, loadLocal, recommended, saveLocal, saveReviews } from "./api";
+import { searchTitles, aniListViewer, credentialGraph, setAniListCredential, switchLocal, browse, detail, fetchDiscoveryBatch, lookupAnime, importList, loadLocal, recommended, saveLocal, saveReviews } from "./api";
 import { reviewWrite, syncAddition, syncRemoval } from "./sync";
 import { addMal, importMal, lookupMal, malLogin, removeMal } from "./mal";
+import { parseHistory } from "./history";
 import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait } from "./providers";
 import { setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
 import { useTaste } from "./useTaste";
@@ -84,6 +85,8 @@ export function useAppState() {
   const [client, setClient] = useState("");
   const [malClient, setMalClient] = useState("");
   const [kitsuName, setKitsuName] = useState("");
+  const [historyMatches, setHistoryMatches] = useState<{ matches: { media: Media; episodes: number; name: string }[]; total: number; matched: number }>();
+  const [historySelected, setHistorySelected] = useState<Set<number>>(new Set());
   const [simklClient, setSimklClient] = useState("");
   const [simklCode, setSimklCode] = useState("");
   const [publicName, setPublicName] = useState("");
@@ -1424,6 +1427,33 @@ export function useAppState() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  async function importHistory(file: File) {
+    await task("Reading watch history", async () => {
+      if (!ready || !state.current.snapshot)
+        throw new Error("Connect or import a library before reviewing titles.");
+      const series = parseHistory(await file.text());
+      if (!series.length) throw new Error("No titles found in that file.");
+      setBusy("Matching titles on AniList");
+      const found = await searchTitles(series.map((s) => s.name), "ANIME", setCount);
+      const snap = state.current.snapshot;
+      const seen = new Set<number>();
+      const matches = series.flatMap((s) => {
+        const media = found.get(s.name);
+        if (!media || seen.has(media.id) || listed(snap, media) || state.current.reviews[media.id]) return [];
+        seen.add(media.id);
+        return [{ media, episodes: s.episodes, name: s.name }];
+      });
+      setHistoryMatches({ matches, total: series.length, matched: found.size });
+      setHistorySelected(new Set(matches.map((m) => m.media.id)));
+    });
+  }
+  async function applyHistory() {
+    const chosen = (historyMatches?.matches ?? []).filter((m) => historySelected.has(m.media.id)).map((m) => m.media);
+    if (!chosen.length) return;
+    await decide(chosen, "watched");
+    setHistoryMatches(undefined);
+    setNotice(`Queued as watched: ${chosen.length}`);
+  }
   async function importBackup(file: File) {
     await task("Importing backup", async () => {
       let data: Partial<Local> & { reviews?: Local["reviews"] };
@@ -2180,6 +2210,12 @@ export function useAppState() {
     resetHistory,
     exportLocal,
     importBackup,
+    importHistory,
+    applyHistory,
+    historyMatches,
+    setHistoryMatches,
+    historySelected,
+    setHistorySelected,
     refreshButton,
     listButton,
     canDiscover,
