@@ -344,6 +344,29 @@ export function useAppState() {
     [snapshot],
   );
   const reviews = useMemo(() => Object.values(local.reviews), [local.reviews]);
+  // Sequels of shows you watched that are airing now or announced, and not yet on your list.
+  const newSeasons = useMemo(() => {
+    const snap = local.snapshot;
+    if (!snap) return [];
+    const seen = new Set<number>();
+    const out: { media: Media; from: Media; airing: boolean }[] = [];
+    for (const entry of Object.values(snap.entries)) {
+      if (!["COMPLETED", "CURRENT", "REPEATING"].includes(entry.status)) continue;
+      for (const edge of entry.media.relations?.edges ?? []) {
+        const node = edge.node;
+        if (edge.relationType !== "SEQUEL" || node.type !== entry.media.type || node.isAdult) continue;
+        if (node.status !== "RELEASING" && node.status !== "NOT_YET_RELEASED") continue;
+        if (seen.has(node.id) || snap.entries[node.id] || local.reviews[node.id]) continue;
+        seen.add(node.id);
+        out.push({ media: node as Media, from: entry.media, airing: node.status === "RELEASING" });
+      }
+    }
+    return out.sort(
+      (a, b) =>
+        Number(b.airing) - Number(a.airing) ||
+        (a.media.startDate?.year ?? 9999) - (b.media.startDate?.year ?? 9999),
+    );
+  }, [local.snapshot, local.reviews]);
   const openedAt = useRef(Date.now());
   const reviewedThisSession = useMemo(
     () => reviews.filter((r) => r.at >= openedAt.current).length,
@@ -2210,6 +2233,7 @@ export function useAppState() {
     resetHistory,
     exportLocal,
     importBackup,
+    newSeasons,
     importHistory,
     applyHistory,
     historyMatches,

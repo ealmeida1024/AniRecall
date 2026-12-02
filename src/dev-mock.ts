@@ -34,9 +34,17 @@ export function installMock() {
       return real(input, init);
     const kind: Kind = (q + JSON.stringify(body.variables ?? {})).includes("MANGA") ? "MANGA" : "ANIME";
     const L = kind === "MANGA" ? "Manga" : "Anime";
-    const entries = ["Owned completed", "Owned dropped", "Owned paused"].map((n, i) => ({
-      id: 100 + i, mediaId: i + 1, status: ["COMPLETED", "DROPPED", "PAUSED"][i],
-      score: 0, score100: 0, progress: 1, media: media(kind, i + 1, `${L} ${n}`, ["Action"]),
+    const entries = ["Owned completed", "Owned watching", "Owned rewatching"].map((n, i) => ({
+      id: 100 + i, mediaId: i + 1, status: ["COMPLETED", "CURRENT", "REPEATING"][i],
+      score: 0, score100: 0, progress: 1,
+      media: {
+        ...media(kind, i + 1, `${L} ${n}`, ["Action"]),
+        // The first entry has an airing sequel and an announced one, for the "new seasons" panel.
+        relations: i === 0 ? { edges: [
+          { relationType: "SEQUEL", node: { ...media(kind, 90, `${L} Owned completed Season 2`, ["Action"]), status: "RELEASING" } },
+          { relationType: "SEQUEL", node: { ...media(kind, 91, `${L} Owned completed Movie`, ["Action"]), status: "NOT_YET_RELEASED", startDate: { year: 2027 } } },
+        ] } : { edges: [] },
+      },
     }));
     const items = [
       media(kind, 12, "Sousou no Frieren: The Very Long Journey of the Elf Mage", ["Adventure", "Drama", "Fantasy"], "Frieren: Beyond Journey's End"),

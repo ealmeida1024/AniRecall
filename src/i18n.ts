@@ -454,4 +454,10 @@ export const dict: Record<string, [string, string, string, string]> = {
     "タイトル列が見つかりません。NetflixまたはCrunchyrollから書き出したCSV/JSONを使ってください。",
   ],
   "Queued as watched:": ["Marcados como vistos:", "Marcados como assistidos:", "Отмечено как просмотренное:", "視聴済みとして追加:"],
+  // ---- New seasons
+  "New seasons of shows you watched": ["Nuevas temporadas de lo que viste", "Novas temporadas do que você assistiu", "Новые сезоны просмотренного", "視聴した作品の新シーズン"],
+  "Airing now": ["En emisión", "Em exibição", "Выходит сейчас", "放送中"],
+  Coming: ["Llega en", "Chega em", "Выйдет в", "公開予定"],
+  Announced: ["Anunciada", "Anunciada", "Анонсирован", "発表済み"],
+  "Sequel to": ["Secuela de", "Continuação de", "Продолжение", "続編:"],
 };

@@ -4,7 +4,7 @@ import { statuses } from "../core";
 import type { AppCtx } from "../useAppState";
 
 export function Home({ ctx }: { ctx: AppCtx }) {
-  const { manga, statusLabel, ready, busy, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go } = ctx;
+  const { manga, statusLabel, ready, busy, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go, newSeasons, decide } = ctx;
   return (
     <>
               <section className="hero">
@@ -80,6 +80,28 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                       </button>
                     </div>
                   </details>
+                </section>
+              )}
+              {ready && newSeasons.length > 0 && (
+                <section className="panel new-seasons">
+                  <h2>{t("New seasons of shows you watched")}</h2>
+                  <ul>
+                    {newSeasons.slice(0, 8).map(({ media, from, airing }) => (
+                      <li key={media.id}>
+                        <img src={media.coverImage?.large} alt="" loading="lazy" />
+                        <div>
+                          <span className={airing ? "badge airing" : "badge"}>
+                            {airing ? t("Airing now") : media.startDate?.year ? t("Coming") + " " + media.startDate.year : t("Announced")}
+                          </span>
+                          <strong>{media.title.english || media.title.romaji}</strong>
+                          <small>{t("Sequel to")} {from.title.english || from.title.romaji}</small>
+                          <button type="button" disabled={!!busy} onClick={() => void decide([media], airing ? "watching" : "planning")}>
+                            {airing ? t("Watching") : t("Plan to watch")}
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               )}
               {ready && <div className="metrics">
