@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 (2026-12-02)
+
+- **Simkl sign-in works with new Simkl apps.** AniRecall now uses Simkl's device sign-in. When you create the Simkl app, choose **TV, devices & command line**; no redirect URL is needed.
+- Clear message when Simkl doesn't recognise a client ID.
+- Links inside sentences (like "Simkl developer settings") look like links instead of buttons.
+
 ## 0.6.0 (2026-12-02)
 
 **New**
