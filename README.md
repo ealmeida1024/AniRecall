@@ -8,18 +8,13 @@ AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), 
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
 
-## What's new in 0.5.1
+## What's new in 0.6.0
 
-- **On 0.4.5 or 0.5.0? Install 0.5.1 by hand once.** The update-signing key changed; after that, updates arrive inside the app again.
-- Smaller "update available" notice, signed Android APK, macOS and Linux builds.
-
-### 0.5.0
-
-- **Kitsu and Simkl import**, alongside AniList and MyAnimeList.
-- **5 languages**: English, Español, Português, Русский, 日本語.
-- **Title language**: show the shortest title, English titles, or Japanese titles in romaji.
-- **Match system** theme, a setup guide on the home screen, a session counter, backup import and "Copy error details".
-- Signed Android APK builds.
+- **Year in Review**: episodes, hours watched, your top shows, genres and a month-by-month chart.
+- **Import your Netflix or Crunchyroll watch history** and mark what's missing from your list.
+- **New seasons** of shows you watched, right on the home screen.
+- **Keyboard shortcuts** (press `?`), **undo for synced ratings**, select-all in Grid Discovery, and full translations.
+- Rating Review now only shows titles you are watching or have finished.
 
 [Full changelog](CHANGELOG.md)
 
@@ -50,6 +45,9 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 - **Your language**: English, Spanish, Portuguese, Russian or Japanese, and English or romaji titles.
 - **Five themes plus Match system** (dark and light manga-page styles), window size presets including a phone layout, and reduced-motion support.
 - **Backups**: export your reviews and ratings to a file and import them on another computer.
+- **Watch history import**: upload your Netflix or Crunchyroll viewing history to find anime missing from your list.
+- **Year in Review**: a yearly recap of what you watched, with hours, top shows and genres.
+- **New seasons**: sequels of shows you watched that are airing or announced.
 - **Automatic updates**: the desktop app checks for a new version on start and installs it with one click.
 
 ## Download
