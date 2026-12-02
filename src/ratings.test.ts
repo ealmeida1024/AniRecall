@@ -13,7 +13,7 @@ const account: Account = {
   id: 21,
   credential: "example",
 };
-const entry = { mediaId: 7, id: 10, score: 0, status: "DROPPED" } as Entry;
+const entry = { mediaId: 7, id: 10, score: 0, status: "COMPLETED" } as Entry;
 
 beforeEach(() => {
   graph.mockReset();
@@ -53,9 +53,13 @@ it("protects remote scores and prevents writes for a different viewer", async ()
   );
 });
 
-it("includes unrated titles without narrowing by list status", () => {
-  expect(needsRating({ ...entry, status: "PAUSED" })).toBe(true);
-  expect(needsRating({ ...entry, status: "PLANNING" })).toBe(true);
+it("only asks to rate titles you are watching or have watched", () => {
+  expect(needsRating({ ...entry, status: "COMPLETED" })).toBe(true);
+  expect(needsRating({ ...entry, status: "CURRENT" })).toBe(true);
+  expect(needsRating({ ...entry, status: "REPEATING" })).toBe(true);
+  expect(needsRating({ ...entry, status: "PLANNING" })).toBe(false);
+  expect(needsRating({ ...entry, status: "PAUSED" })).toBe(false);
+  expect(needsRating({ ...entry, status: "DROPPED" })).toBe(false);
   expect(needsRating({ ...entry, score: 0, score100: 60 })).toBe(false);
 });
 

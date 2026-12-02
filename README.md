@@ -82,7 +82,7 @@ A new installation opens with an empty workspace. In **Accounts**, type your own
 
 Discovery and **Rating Review** share the same menus for anime and manga. Choose a library when opening a mode, or switch with **Library type** on the mode's toolbar. The app keeps each library's reviews, ratings, and synchronization queue separate. Under **Discovery filters → Genre priority**, select genres in your preferred order to move matching titles up while keeping other genres available.
 
-**Rating Review** is in **More**. It shows unrated entries from every imported status, including completed, current, planning, paused, dropped and repeating. Give a score from 1 to 10, skip a title, or go back using **Previous title**. Scores and skips survive restart. A dedicated rating sync preview lists your draft scores. Confirming it checks the active account and updates only scores on still-unrated entries. Changing a score on a provider is a separate operation from adding a title.
+**Rating Review** is in **More**. It shows unrated titles you are watching, have completed or are rewatching (or the reading equivalents for manga). Plan-to-watch, paused and dropped titles are left out. Give a score from 1 to 10, skip a title, or go back using **Previous title**. Scores and skips survive restart. A dedicated rating sync preview lists your draft scores. Confirming it checks the active account and updates only scores on still-unrated entries. Changing a score on a provider is a separate operation from adding a title.
 
 ### Desktop account setup
 

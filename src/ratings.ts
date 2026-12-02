@@ -8,8 +8,11 @@ export type Rating = {
   applied?: boolean;
 };
 
+/** Statuses worth rating: something you are watching/reading or have finished. */
+export const ratableStatuses = ["CURRENT", "COMPLETED", "REPEATING"] as const;
 export const needsRating = (entry: Entry) =>
-  (entry.score100 ?? entry.score ?? 0) === 0;
+  (entry.score100 ?? entry.score ?? 0) === 0 &&
+  (ratableStatuses as readonly string[]).includes(entry.status);
 
 export async function applyRating(
   account: Account,

@@ -8,8 +8,9 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
   return (
     <section className="panel rating-review">
               <p>
-                Rate {manga ? "manga" : "anime"} already in your library. All
-                list statuses are included.
+                {t(manga
+                  ? "Rate unscored manga you're reading or have finished."
+                  : "Rate unscored anime you're watching or have finished.")}
               </p>
               {!canRate && (
                 <p>{t("Refresh or connect your library to start rating.")}</p>
