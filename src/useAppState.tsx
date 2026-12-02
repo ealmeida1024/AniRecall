@@ -12,7 +12,7 @@ import { parseHistory } from "./history";
 import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait } from "./providers";
 import { setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
 import { useTaste } from "./useTaste";
-import { applyRating, needsRating } from "./ratings";
+import { applyRating, needsRating, undoRating } from "./ratings";
 import { donationUrl, desktopApp, autoBrowseModes, nav, Page, modes, reviewActions, seasonLabels, statusName, mangaFormats, animeFormats, allFormats, noRecaps, cleanSynopsis, ReviewArtwork, Backdrop, reviewTitleVariants, FittedTitle } from "./shared";
 
 export function useAppState() {
@@ -1292,6 +1292,26 @@ export function useAppState() {
     });
   }
 
+  async function undoSyncedRating(mediaId: number) {
+    await task("Undoing rating", async () => {
+      const active = state.current.account;
+      const rating = state.current[ratingKey]?.find((r) => r.mediaId === mediaId && r.applied);
+      if (!rating || rating.score === null) return;
+      if (importOnly(active?.provider) || !active?.credential || !token)
+        throw new Error("Connect your account to sync ratings.");
+      const checked = await loadAccountSnapshot(active, true, kind);
+      const entry = checked.entries[mediaId];
+      if (!entry) throw new Error("The title is no longer on your list.");
+      await undoRating(active, entry, rating.score);
+      const current = state.current;
+      await update({
+        ...current,
+        [ratingKey]: current[ratingKey]?.filter((r) => r.mediaId !== mediaId),
+      });
+      await refresh(true);
+      setNotice("Rating removed: " + title(entry.media));
+    });
+  }
   async function sync() {
     await task("Verifying account and list", async () => {
       setConfirm(undefined);
@@ -2237,6 +2257,7 @@ export function useAppState() {
     resetHistory,
     exportLocal,
     importBackup,
+    undoSyncedRating,
     newSeasons,
     importHistory,
     applyHistory,

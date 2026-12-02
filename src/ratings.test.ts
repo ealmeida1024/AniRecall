@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Account, Entry } from "./core";
-import { applyRating, needsRating } from "./ratings";
+import { applyRating, needsRating, undoRating } from "./ratings";
 
 const graph = vi.hoisted(() => vi.fn());
 const mal = vi.hoisted(() => vi.fn());
@@ -68,4 +68,23 @@ it("routes a MyAnimeList score to the provider entry ID", async () => {
   await applyRating(malAccount, entry, 6);
   expect(mal).toHaveBeenCalledWith(malAccount, 10, 6, undefined, "ANIME");
   expect(graph).not.toHaveBeenCalled();
+});
+
+it("undoes a synced score only while the site still shows that score", async () => {
+  graph
+    .mockResolvedValueOnce({ Viewer: { id: 21 }, MediaList: { id: 10, score: 80 } })
+    .mockResolvedValueOnce({ SaveMediaListEntry: { id: 10, score: 0 } });
+  await undoRating(account, { ...entry, mediaId: 7 } as Entry, 8);
+  expect(graph).toHaveBeenNthCalledWith(
+    2,
+    "mutation($id:Int!){SaveMediaListEntry(id:$id,scoreRaw:0){id score(format:POINT_100)}}",
+    { id: 10 },
+    true,
+  );
+});
+
+it("leaves a score alone if it was changed on the site after syncing", async () => {
+  graph.mockResolvedValueOnce({ Viewer: { id: 21 }, MediaList: { id: 10, score: 90 } });
+  await expect(undoRating(account, entry, 8)).rejects.toThrow(/changed since the sync/);
+  expect(graph).toHaveBeenCalledTimes(1);
 });

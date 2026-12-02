@@ -41,6 +41,8 @@ type MalNode = {
 type Page<T> = { data: T[]; paging?: { next?: string } };
 type MalOperation =
   | "viewer"
+  | "unrate"
+  | "manga_unrate"
   | "list"
   | "entry"
   | "add"
@@ -378,4 +380,23 @@ export async function rateMal(
   });
   if (written.score !== score)
     throw new Error("MyAnimeList did not confirm the rating.");
+}
+
+/** Clear a score AniRecall set, only if MyAnimeList still shows exactly that score. */
+export async function unrateMal(
+  account: Account,
+  id: number,
+  expected: number,
+  request = native,
+  kind: MediaKind = "ANIME",
+) {
+  await assertMalViewer(account, request);
+  const { my_list_status: current } = await request<{
+    my_list_status?: ListStatus;
+  }>(account, kind === "MANGA" ? "manga_entry" : "entry", { id });
+  if ((current?.score ?? 0) !== expected)
+    throw new Error("The score on MyAnimeList was changed since the sync, so it was left as it is.");
+  const written = await request<ListStatus>(account, kind === "MANGA" ? "manga_unrate" : "unrate", { id });
+  if ((written.score ?? 0) !== 0)
+    throw new Error("MyAnimeList did not confirm removing the score.");
 }

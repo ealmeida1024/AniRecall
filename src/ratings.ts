@@ -1,6 +1,6 @@
 import { credentialGraph } from "./api";
 import type { Account, Entry } from "./core";
-import { rateMal } from "./mal";
+import { rateMal, unrateMal } from "./mal";
 
 export type Rating = {
   mediaId: number;
@@ -64,4 +64,33 @@ export async function applyRating(
     result.SaveMediaListEntry.score !== score * 10
   )
     throw new Error("AniList did not confirm the rating.");
+}
+
+/** Undo a synced rating: set the score back to "no score", only if it is still the score AniRecall wrote. */
+export async function undoRating(account: Account, entry: Entry, score: number) {
+  const manga = entry.media?.type === "MANGA";
+  if (account.provider === "mal") {
+    await unrateMal(account, entry.id, score, undefined, manga ? "MANGA" : "ANIME");
+    return;
+  }
+  const request = credentialGraph(account.credential);
+  const checked = await request<{
+    Viewer?: { id: number };
+    MediaList?: { id: number; score: number };
+  }>(
+    `query($user:Int!,$media:Int!){Viewer{id} MediaList(userId:$user,mediaId:$media,type:${manga ? "MANGA" : "ANIME"}){id score(format:POINT_100)}}`,
+    { user: account.id, media: entry.mediaId },
+    true,
+  );
+  if (checked.Viewer?.id !== account.id || checked.MediaList?.id !== entry.id)
+    throw new Error("The AniList entry changed since the sync.");
+  if (checked.MediaList.score !== score * 10)
+    throw new Error("The score on AniList was changed since the sync, so it was left as it is.");
+  const result = await request<{ SaveMediaListEntry?: { id: number; score: number } }>(
+    "mutation($id:Int!){SaveMediaListEntry(id:$id,scoreRaw:0){id score(format:POINT_100)}}",
+    { id: entry.id },
+    true,
+  );
+  if (result.SaveMediaListEntry?.id !== entry.id || result.SaveMediaListEntry.score !== 0)
+    throw new Error("AniList did not confirm removing the score.");
 }

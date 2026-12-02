@@ -480,4 +480,28 @@ export const dict: Record<string, [string, string, string, string]> = {
     "表紙をクリックして複数選択し、まとめて操作を選べます。",
   ],
   "loaded titles already listed or reviewed": ["títulos cargados ya en tu lista o revisados", "títulos carregados já na lista ou revisados", "загруженных тайтлов уже в списке или оценены", "件は既にリスト済みまたはレビュー済み"],
+  // ---- Undo synced ratings
+  "Synced ratings": ["Puntuaciones sincronizadas", "Notas sincronizadas", "Синхронизированные оценки", "同期した評価"],
+  "Undo puts a title back to no score, only if the score on the site is still the one AniRecall set.": [
+    "Deshacer deja el título sin puntuación, solo si la puntuación del sitio sigue siendo la que puso AniRecall.",
+    "Desfazer deixa o título sem nota, só se a nota no site ainda for a que o AniRecall colocou.",
+    "Отмена снимает оценку, только если на сайте всё ещё стоит оценка, выставленная AniRecall.",
+    "取り消すと評価なしに戻します。サイト上の評価がAniRecallで付けたままの場合のみ実行されます。",
+  ],
+  Undo: ["Deshacer", "Desfazer", "Отменить", "取り消す"],
+  "Undoing rating": ["Deshaciendo puntuación", "Desfazendo nota", "Отмена оценки", "評価を取り消し中"],
+  "Rating removed:": ["Puntuación eliminada:", "Nota removida:", "Оценка снята:", "評価を取り消しました:"],
+  "The title is no longer on your list.": ["El título ya no está en tu lista.", "O título não está mais na sua lista.", "Тайтла больше нет в списке.", "その作品はもうリストにありません。"],
+  "The score on AniList was changed since the sync, so it was left as it is.": [
+    "La puntuación en AniList cambió desde la sincronización, así que se dejó como está.",
+    "A nota no AniList mudou desde a sincronização, então foi mantida.",
+    "Оценку на AniList изменили после синхронизации, поэтому её не тронули.",
+    "同期後にAniList上の評価が変更されたため、そのままにしました。",
+  ],
+  "The score on MyAnimeList was changed since the sync, so it was left as it is.": [
+    "La puntuación en MyAnimeList cambió desde la sincronización, así que se dejó como está.",
+    "A nota no MyAnimeList mudou desde a sincronização, então foi mantida.",
+    "Оценку на MyAnimeList изменили после синхронизации, поэтому её не тронули.",
+    "同期後にMyAnimeList上の評価が変更されたため、そのままにしました。",
+  ],
 };

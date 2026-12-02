@@ -273,6 +273,10 @@ pub(crate) async fn mal_request(
             let kind = if operation == "manga_rate" { "manga" } else { "anime" };
             client.patch(format!("{API}/{kind}/{target}/my_list_status")).form(&[("score", score)])
         },
+        "unrate" | "manga_unrate" if target>0=>{
+            let kind = if operation == "manga_unrate" { "manga" } else { "anime" };
+            client.patch(format!("{API}/{kind}/{target}/my_list_status")).form(&[("score", 0)])
+        },
         "manga_add" if target>0=>{
             let selected=status.as_deref().filter(|s| ["reading","completed","on_hold","dropped","plan_to_read"].contains(s)).ok_or_else(|| "Invalid MyAnimeList status.".to_string())?;
             let mut form=vec![("status",selected.to_owned())];

@@ -5,7 +5,7 @@ import { isMobile, reviewTitleVariants, Modal } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function RatingReview({ ctx }: { ctx: AppCtx }) {
-  const { manga, statusLabel, state, busy, token, setRatingConfirm, update, task, ratingKey, canRate, ratings, ratingTitle, pendingRatings, recordRating, previousRating } = ctx;
+  const { manga, statusLabel, state, busy, token, setRatingConfirm, update, task, ratingKey, canRate, ratings, ratingTitle, pendingRatings, recordRating, previousRating, undoSyncedRating, snapshot } = ctx;
   // Keyboard: 1-9 and 0 score 1-10, Right Arrow skips, Left Arrow goes back.
   useEffect(() => {
     if (!ratingTitle) return;
@@ -134,7 +134,31 @@ export function RatingReview({ ctx }: { ctx: AppCtx }) {
                     : "Connect your account to sync your saved scores."}
                 </p>
               )}
-            </section>
+              {ratings.some((r) => r.applied && r.score !== null) && (
+        <details className="synced-ratings">
+          <summary>{t("Synced ratings")} ({ratings.filter((r) => r.applied && r.score !== null).length})</summary>
+          <p className="empty">{t("Undo puts a title back to no score, only if the score on the site is still the one AniRecall set.")}</p>
+          <ul>
+            {ratings
+              .filter((r) => r.applied && r.score !== null)
+              .slice(-50)
+              .reverse()
+              .map((r) => {
+                const media = snapshot?.entries[r.mediaId]?.media;
+                return (
+                  <li key={r.mediaId}>
+                    <span>{media ? title(media) : "#" + r.mediaId}</span>
+                    <strong>{r.score}/10</strong>
+                    <button type="button" disabled={!!busy || !token} onClick={() => void undoSyncedRating(r.mediaId)}>
+                      {t("Undo")}
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 

@@ -3158,3 +3158,10 @@ dialog.panel.library-dialog {
 }
 .manga-shell .grid-hint { color: var(--muted); font-size: var(--t-sm); margin: 6px 0 10px; }
 .manga-shell .grid-hint .text-button { color: var(--ink); text-decoration: underline; min-height: 0; padding: 0; border: 0; font: inherit; font-weight: 700; }
+
+/* Synced ratings with undo */
+.manga-shell .synced-ratings { margin-top: 14px; }
+.manga-shell .synced-ratings > summary { cursor: pointer; font-weight: 700; }
+.manga-shell .synced-ratings ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
+.manga-shell .synced-ratings li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.manga-shell .synced-ratings li button { min-height: 30px; padding: 0 10px; font-size: var(--t-sm); }
