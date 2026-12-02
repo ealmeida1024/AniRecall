@@ -267,7 +267,7 @@ export function useAppState() {
       setSimklCode(pin.code);
       await openUrl(pin.url);
       const key = "simkl:" + crypto.randomUUID();
-      await simklWait(clientId, pin.code, pin.interval, pin.expires, key);
+      await simklWait(clientId, pin, key);
       setSimklCode("");
       setBusy("Importing Simkl library");
       const user = await simklUser(clientId, key);

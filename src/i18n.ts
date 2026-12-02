@@ -546,4 +546,17 @@ export const dict: Record<string, [string, string, string, string]> = {
     "В вашем списке пока нет дат завершения. AniList и MyAnimeList записывают их, когда вы заканчиваете тайтл.",
     "リストにまだ完了日がありません。AniListとMyAnimeListは作品を完了したときに記録します。",
   ],
+  "Simkl sign-in was declined.": ["Se rechazó el inicio de sesión en Simkl.", "O login no Simkl foi recusado.", "Вход в Simkl отклонён.", "Simklへのサインインが拒否されました。"],
+  "Simkl didn't return a sign-in code. Check the client ID and that the app type is TV, devices & command line.": [
+    "Simkl no devolvió un código. Revisa el ID de cliente y que el tipo de app sea TV, devices & command line.",
+    "O Simkl não retornou um código. Confira o ID do cliente e se o tipo do app é TV, devices & command line.",
+    "Simkl не выдал код. Проверьте ID клиента и что тип приложения — TV, devices & command line.",
+    "Simklからコードが返されませんでした。クライアントIDと、アプリの種類が「TV, devices & command line」か確認してください。",
+  ],
+  "Simkl doesn't recognise that client ID. Copy it again from your Simkl app.": [
+    "Simkl no reconoce ese ID de cliente. Cópialo de nuevo desde tu app de Simkl.",
+    "O Simkl não reconhece esse ID do cliente. Copie de novo do seu app do Simkl.",
+    "Simkl не узнаёт этот ID клиента. Скопируйте его заново из приложения Simkl.",
+    "SimklがそのクライアントIDを認識できません。Simklアプリからもう一度コピーしてください。",
+  ],
 };

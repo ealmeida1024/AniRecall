@@ -7,14 +7,20 @@ import type { MediaKind, Snapshot, Status } from "./core";
 
 type Wire = { status: number; body: any };
 
+async function send(url: string, headers: Record<string, string> = {}, credential?: string, form?: Record<string, string>): Promise<Wire> {
+  if (isTauri()) return invoke<Wire>("provider_json", { url, headers, credential, form });
+  if (credential) throw new Error("Simkl sign-in needs the desktop app.");
+  const res = await fetch(url, {
+    method: form ? "POST" : "GET",
+    headers: form ? { ...headers, "Content-Type": "application/x-www-form-urlencoded" } : headers,
+    body: form ? new URLSearchParams(form) : undefined,
+    signal: AbortSignal.timeout(25000),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
 async function getJson(url: string, headers: Record<string, string> = {}, credential?: string): Promise<any> {
-  let r: Wire;
-  if (isTauri()) r = await invoke<Wire>("provider_json", { url, headers, credential });
-  else {
-    if (credential) throw new Error("Simkl sign-in needs the desktop app.");
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
-    r = { status: res.status, body: await res.json().catch(() => null) };
-  }
+  const r = await send(url, headers, credential);
   if (r.status === 404) throw new Error("Not found. Check the username.");
   if (r.status === 401 || r.status === 403) throw new Error("Sign-in expired. Connect again in Accounts.");
   if (r.status >= 400 || !r.body) throw new Error(`The provider answered ${r.status}. Try again later.`);
@@ -96,21 +102,53 @@ const simklStatus: Record<string, Status> = {
   watching: "CURRENT", completed: "COMPLETED", plantowatch: "PLANNING", hold: "PAUSED", dropped: "DROPPED",
 };
 
-/** Step 1: ask Simkl for a short code the user enters at simkl.com/pin. */
+/** Step 1: ask Simkl for a short code the user enters at simkl.com/pin (OAuth 2 device flow). */
 export async function simklPin(clientId: string) {
+  const r = await send(`${SIMKL}/oauth2/device`, {}, undefined, { client_id: clientId });
+  if (r.status < 400 && r.body?.user_code)
+    return {
+      code: String(r.body.user_code),
+      device: String(r.body.device_code ?? ""),
+      url: String(r.body.verification_uri_complete ?? r.body.verification_uri ?? "https://simkl.com/pin"),
+      interval: Number(r.body.interval) || 5,
+      expires: Number(r.body.expires_in) || 900,
+    };
+  if (r.body?.error === "invalid_client")
+    throw new Error("Simkl doesn't recognise that client ID. Copy it again from your Simkl app.");
+  // Older Simkl apps still use the legacy PIN endpoint.
   const body = await getJson(`${SIMKL}/oauth/pin?client_id=${encodeURIComponent(clientId)}`);
-  if (!body.user_code) throw new Error("Simkl didn't return a sign-in code. Check the client ID.");
-  return { code: String(body.user_code), url: String(body.verification_url ?? "https://simkl.com/pin"), interval: Number(body.interval) || 5, expires: Number(body.expires_in) || 900 };
+  if (!body.user_code) throw new Error("Simkl didn't return a sign-in code. Check the client ID and that the app type is TV, devices & command line.");
+  return { code: String(body.user_code), device: "", url: String(body.verification_url ?? "https://simkl.com/pin"), interval: Number(body.interval) || 5, expires: Number(body.expires_in) || 900 };
 }
 
 /** Step 2: wait until the code is approved, then keep the token in the system keyring. */
-export async function simklWait(clientId: string, code: string, interval: number, expires: number, key: string) {
-  const until = Date.now() + expires * 1000;
+export async function simklWait(
+  clientId: string,
+  pin: { code: string; device: string; interval: number; expires: number },
+  key: string,
+) {
+  const until = Date.now() + pin.expires * 1000;
+  let interval = pin.interval;
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, interval * 1000));
-    const body = await getJson(`${SIMKL}/oauth/pin/${encodeURIComponent(code)}?client_id=${encodeURIComponent(clientId)}`);
-    if (body.result === "OK" && body.access_token) {
-      await invoke("store_token", { key, token: body.access_token });
+    let token: string | undefined;
+    if (pin.device) {
+      const r = await send(`${SIMKL}/oauth2/token`, {}, undefined, {
+        grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+        device_code: pin.device,
+        client_id: clientId,
+      });
+      const error = r.body?.error;
+      if (error === "slow_down") interval += 5;
+      else if (error === "access_denied") throw new Error("Simkl sign-in was declined.");
+      else if (error === "expired_token") break;
+      token = r.body?.access_token;
+    } else {
+      const body = await getJson(`${SIMKL}/oauth/pin/${encodeURIComponent(pin.code)}?client_id=${encodeURIComponent(clientId)}`);
+      if (body.result === "OK") token = body.access_token;
+    }
+    if (token) {
+      await invoke("store_token", { key, token });
       return;
     }
   }

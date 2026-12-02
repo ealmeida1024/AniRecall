@@ -178,13 +178,18 @@ async fn provider_json(
     url: String,
     headers: Option<std::collections::HashMap<String, String>>,
     credential: Option<String>,
+    form: Option<std::collections::HashMap<String, String>>,
 ) -> Result<Value, String> {
     let parsed = reqwest::Url::parse(&url).map_err(error)?;
     let host = parsed.host_str().unwrap_or_default();
     if parsed.scheme() != "https" || !["kitsu.io", "kitsu.app", "api.simkl.com"].contains(&host) {
         return Err("Blocked provider address.".into());
     }
-    let mut request = client.get(parsed);
+    // A form body makes it a POST (Simkl device sign-in); otherwise a plain GET.
+    let mut request = match &form {
+        Some(fields) => client.post(parsed).form(fields),
+        None => client.get(parsed),
+    };
     for (k, v) in headers.unwrap_or_default() {
         request = request.header(k, v);
     }
