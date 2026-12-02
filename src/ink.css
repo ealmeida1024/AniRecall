@@ -3147,3 +3147,14 @@ dialog.panel.library-dialog {
   font: 700 var(--t-xs) / 1.4 var(--f-body);
   text-align: center;
 }
+
+/* Grid bulk actions: the action bar stays on screen while scrolling the covers. */
+.manga-shell .grid-actions {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  flex-wrap: wrap;
+  box-shadow: 4px 4px 0 var(--ink-line);
+}
+.manga-shell .grid-hint { color: var(--muted); font-size: var(--t-sm); margin: 6px 0 10px; }
+.manga-shell .grid-hint .text-button { color: var(--ink); text-decoration: underline; min-height: 0; padding: 0; border: 0; font: inherit; font-weight: 700; }

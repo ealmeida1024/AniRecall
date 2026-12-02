@@ -1875,7 +1875,7 @@ export function useAppState() {
   );
   const mass = selected.length > 0 && (
     <div className="panel actions grid-actions" aria-live="polite">
-      <strong>{selected.length} selected</strong>
+      <strong>{selected.length} {t("selected")}</strong>
       {reviewActions.map((action) =>
         decisionButton(
           action,
@@ -1890,6 +1890,10 @@ export function useAppState() {
           action.id === "blacklist" && selected.length !== 1,
         ),
       )}
+      {page === "grid" &&
+        listButton("Select all on this page", () =>
+          setSelected(gridItems.map((item) => item.media.id)),
+        )}
       {listButton("Clear", () => setSelected([]))}
     </div>
   );

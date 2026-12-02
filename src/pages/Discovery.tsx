@@ -397,7 +397,7 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                   </select>
                 </label>
               )}
-              {["grid", "franchise", "season"].includes(page) && mass}
+              {["franchise", "season"].includes(page) && mass}
               {page === "franchise" &&
                 (() => {
                   const groups = groupFranchises(filtered);
@@ -458,12 +458,24 @@ export function DiscoveryTools({ ctx }: { ctx: AppCtx }) {
                         ).length
                       }{" "}
                       / {catalog.length}{" "}
-                      {"loaded titles already listed or reviewed"}
+                      {t("loaded titles already listed or reviewed")}
                     </p>
                   )}
+                  <p className="grid-hint">
+                    {t("Click covers to select several, then choose one action for all of them.")}{" "}
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={!!busy || !gridItems.length}
+                      onClick={() => setSelected(gridItems.map((item) => item.media.id))}
+                    >
+                      {t("Select all on this page")}
+                    </button>
+                  </p>
                   <div className="tiles">
                     {gridItems.map((c) => poster(c.media))}
                   </div>
+                  {mass}
                   <div className="actions">
                     <button
                       disabled={!gridIndex || !!busy}

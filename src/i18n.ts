@@ -470,4 +470,14 @@ export const dict: Record<string, [string, string, string, string]> = {
   "Close a dialog": ["Cerrar un diálogo", "Fechar uma janela", "Закрыть окно", "ダイアログを閉じる"],
   "Move between buttons": ["Moverse entre botones", "Navegar entre botões", "Переход между кнопками", "ボタン間を移動"],
   "Press ? for keyboard shortcuts": ["Pulsa ? para ver los atajos", "Pressione ? para ver os atalhos", "Нажмите ?, чтобы увидеть клавиши", "?キーでショートカット一覧"],
+  // ---- Grid bulk actions
+  selected: ["seleccionados", "selecionados", "выбрано", "件選択中"],
+  "Select all on this page": ["Seleccionar todos en esta página", "Selecionar todos nesta página", "Выбрать все на странице", "このページをすべて選択"],
+  "Click covers to select several, then choose one action for all of them.": [
+    "Haz clic en las portadas para seleccionar varias y elige una acción para todas.",
+    "Clique nas capas para selecionar várias e escolha uma ação para todas.",
+    "Нажимайте на обложки, чтобы выбрать несколько, и примените одно действие ко всем.",
+    "表紙をクリックして複数選択し、まとめて操作を選べます。",
+  ],
+  "loaded titles already listed or reviewed": ["títulos cargados ya en tu lista o revisados", "títulos carregados já na lista ou revisados", "загруженных тайтлов уже в списке или оценены", "件は既にリスト済みまたはレビュー済み"],
 };
