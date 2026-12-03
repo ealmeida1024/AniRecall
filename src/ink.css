@@ -3217,3 +3217,24 @@ dialog.panel.library-dialog {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* Linked accounts */
+.manga-shell .linked-accounts ul { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.manga-shell .linked-accounts > ul > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: var(--rule) solid var(--ink-line);
+}
+.manga-shell .linked-accounts li > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.manga-shell .linked-accounts small { color: var(--muted); font-size: var(--t-xs); }
+.manga-shell .linked-accounts small.warning { color: var(--ink); border-left: 3px solid var(--spot); padding-left: 6px; margin-top: 4px; font-size: var(--t-sm); }
+.manga-shell .link-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.manga-shell .link-actions button, .manga-shell .linked-accounts li > button { min-height: 34px; padding: 0 10px; font-size: var(--t-sm); }
+.manga-shell .match-plan { margin-top: 12px; display: grid; gap: 10px; }
+.manga-shell .match-plan > details > summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 720px) {
+  .manga-shell .linked-accounts > ul > li { grid-template-columns: 1fr; }
+}

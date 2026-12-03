@@ -179,10 +179,23 @@ export function windowPresetSize(
   };
 }
 
+/** An extra account kept in step with the main one. */
+export type LinkedAccount = {
+  account: Account;
+  /** Last imported list per library kind ("ANIME" / "MANGA"). */
+  snapshots: Partial<Record<MediaKind, Snapshot>>;
+  /** AniList ids AniRecall already wrote to this account, so nothing is sent twice. */
+  written?: Record<number, true>;
+};
+export const sameAccount = (a?: Account, b?: Account) =>
+  !!a && !!b && a.provider === b.provider && a.id === b.id;
+
 export type Local = {
   windowPreset?: WindowPreset;
   /** A theme id, or "system" to follow Windows/OS light or dark mode. */
   theme?: MangaTheme | "system";
+  /** Other accounts connected alongside the main one. */
+  linked?: LinkedAccount[];
   /** Interface language code; undefined follows the system language. */
   language?: string;
   /** Which title to show first: shortest, English, or Japanese in romaji. */
@@ -304,7 +317,17 @@ export const date = (m: Media) =>
   (m.startDate?.year || m.seasonYear || 9999) * 10000 +
   (m.startDate?.month || 1) * 100 +
   (m.startDate?.day || 1);
+// Titles on any linked account (AniList ids). Discovery treats them as already listed.
+let linkedIds = new Set<number>();
+export const setLinkedIds = (ids: Iterable<number>) => {
+  linkedIds = new Set(ids);
+};
+/** On any of your lists (main or linked). Used by Discovery. */
 export function listed(snapshot: Snapshot | undefined, media: Media) {
+  return listedOn(snapshot, media) || linkedIds.has(media.id);
+}
+/** On this one account's list only. Used before writing to that account. */
+export function listedOn(snapshot: Snapshot | undefined, media: Media) {
   return (
     !!snapshot?.entries[media.id] ||
     (!!media.idMal &&

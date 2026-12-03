@@ -1,19 +1,123 @@
+import { statusName } from "../shared";
+import { importOnly } from "../core";
 import { t } from "../i18n";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
+  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, unlinkAccount, makeMain, findMismatches, applyMatch, matchPlan, setMatchPlan, matchSelected, setMatchSelected, planKey, providerLabel, local, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (
-                <section className="panel current-account">
-                  <h2>{account.name}</h2>
-                  <p>
-                    {providerName} · {token ? "Sync enabled" : "Public import"}
+                <section className="panel current-account linked-accounts">
+                  <h2>{t("Your accounts")}</h2>
+                  <p className="empty">
+                    {t("Connect more than one service and AniRecall keeps them in step: synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.")}
                   </p>
-                  {listButton(t("Sign out"), () => void disconnect())}
+                  <ul>
+                    <li>
+                      <span className="badge airing">{t("Main")}</span>
+                      <span>
+                        <strong>{account.name}</strong>
+                        <small>{providerName} · {importOnly(account.provider) ? t("Import only") : token ? t("Sync enabled") : t("Public import")}</small>
+                      </span>
+                      {listButton("Sign out", () => void disconnect())}
+                    </li>
+                    {(local.linked ?? []).map((link) => (
+                      <li key={link.account.provider + link.account.id}>
+                        <span className="badge">{t("Linked")}</span>
+                        <span>
+                          <strong>{link.account.name}</strong>
+                          <small>
+                            {providerLabel(link.account)} ·{" "}
+                            {importOnly(link.account.provider)
+                              ? t("Import only")
+                              : link.account.credential
+                                ? t("Sync enabled")
+                                : t("Public import")}
+                          </small>
+                          {link.account.provider === "kitsu" && (
+                            <small className="warning">
+                              {t("Kitsu is import-only: AniRecall reads this list but never writes to it, so changes you sync won't appear on Kitsu.")}
+                            </small>
+                          )}
+                        </span>
+                        <span className="link-actions">
+                          <button type="button" disabled={!!busy} onClick={() => void makeMain(link.account)}>
+                            {t("Make main")}
+                          </button>
+                          <button type="button" disabled={!!busy} onClick={() => void unlinkAccount(link.account)}>
+                            {t("Remove")}
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {(local.linked ?? []).length > 0 && (
+                    <div className="actions">
+                      <button type="button" disabled={!!busy} onClick={() => void findMismatches()}>
+                        {t("Match my lists")}
+                      </button>
+                    </div>
+                  )}
+                  {matchPlan && (
+                    <div className="match-plan">
+                      {!matchPlan.length ? (
+                        <p role="status">{t("None of your accounts can be written to yet. Sign in to AniList or MyAnimeList, or connect Simkl, to copy titles.")}</p>
+                      ) : matchPlan.every((p) => !p.missing.length) ? (
+                        <p role="status">{t("Your lists already match.")}</p>
+                      ) : (
+                        <>
+                          <p className="empty">
+                            {t("Titles your other lists have that this account doesn't. Choose what to copy; each is added with the same status. Scores aren't copied.")}
+                          </p>
+                          {matchPlan.map(({ account: target, missing }) =>
+                            missing.length ? (
+                              <details key={target.provider + target.id} open>
+                                <summary>
+                                  {t("Add to")} {providerLabel(target)} ({target.name}): {missing.filter((m) => matchSelected.has(planKey(target, m.media.id))).length} / {missing.length}
+                                </summary>
+                                <ul className="history-list">
+                                  {missing.map((m) => {
+                                    const key = planKey(target, m.media.id);
+                                    return (
+                                      <li key={key}>
+                                        <label>
+                                          <input
+                                            type="checkbox"
+                                            checked={matchSelected.has(key)}
+                                            onChange={(e) => {
+                                              const next = new Set(matchSelected);
+                                              if (e.target.checked) next.add(key);
+                                              else next.delete(key);
+                                              setMatchSelected(next);
+                                            }}
+                                          />
+                                          <img src={m.media.coverImage?.large} alt="" loading="lazy" />
+                                          <span>
+                                            <strong>{m.media.title.english || m.media.title.romaji}</strong>
+                                            <small>{t(statusName[m.status])} · {t("from")} {m.from}</small>
+                                          </span>
+                                        </label>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </details>
+                            ) : null,
+                          )}
+                          <div className="actions">
+                            <button className="primary" disabled={!!busy || !matchSelected.size} onClick={() => void applyMatch()}>
+                              {t("Copy selected")} ({matchSelected.size})
+                            </button>
+                            <button type="button" onClick={() => setMatchPlan(undefined)}>{t("Cancel")}</button>
+                          </div>
+                          <p className="empty">{t("Large lists take a while: the sites limit how fast AniRecall may write.")}</p>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
               <div className="columns">

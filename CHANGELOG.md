@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-03)
+
+**Linked accounts**
+- Connecting a second service no longer replaces your account. It's **linked** alongside your main one (Accounts → Your accounts), and you can make any linked account the main one or remove it.
+- **Synced changes go to every linked account** that can be written to: AniList and MyAnimeList (signed in) and Simkl.
+- **Kitsu stays import-only.** AniRecall reads it but never writes to it, and Accounts shows a warning saying so.
+- **Discovery uses all your lists combined**: anything on any linked account counts as already on your list.
+- **Match my lists**: compares your accounts and shows, for each one, the titles your other lists have that it doesn't. Pick what to copy; titles are added with the same status. Scores are not copied.
+
 ## 0.6.1 (2026-12-02)
 
 - **Simkl sign-in works with new Simkl apps.** AniRecall now uses Simkl's device sign-in. When you create the Simkl app, choose **TV, devices & command line**; no redirect URL is needed.

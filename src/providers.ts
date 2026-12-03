@@ -3,12 +3,12 @@
 // Changes are never written back to these providers; Pending Sync explains that.
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { animeByMalIds } from "./api";
-import type { MediaKind, Snapshot, Status } from "./core";
+import type { Media, MediaKind, Snapshot, Status } from "./core";
 
 type Wire = { status: number; body: any };
 
-async function send(url: string, headers: Record<string, string> = {}, credential?: string, form?: Record<string, string>): Promise<Wire> {
-  if (isTauri()) return invoke<Wire>("provider_json", { url, headers, credential, form });
+async function send(url: string, headers: Record<string, string> = {}, credential?: string, form?: Record<string, string>, body?: unknown): Promise<Wire> {
+  if (isTauri()) return invoke<Wire>("provider_json", { url, headers, credential, form, body });
   if (credential) throw new Error("Simkl sign-in needs the desktop app.");
   const res = await fetch(url, {
     method: form ? "POST" : "GET",
@@ -176,4 +176,24 @@ export async function importSimkl(clientId: string, key: string, userId: number,
   }
   progress(rows.length);
   return toAniList(rows, "ANIME", "simkl", userId);
+}
+
+const simklStatusOut: Partial<Record<Status, string>> = {
+  COMPLETED: "completed", CURRENT: "watching", REPEATING: "watching",
+  PLANNING: "plantowatch", PAUSED: "hold", DROPPED: "dropped",
+};
+
+/** Add one anime to a Simkl list. Returns false when Simkl can't find it (no matching IDs). */
+export async function simklAddToList(clientId: string, key: string, media: Media, status: Status) {
+  const to = simklStatusOut[status];
+  if (!to) throw new Error("This status can't be added on Simkl.");
+  const ids: Record<string, number> = { anilist: media.id };
+  if (media.idMal) ids.mal = media.idMal;
+  const item = { to, ids };
+  const body = media.format === "MOVIE" ? { movies: [item] } : { shows: [item] };
+  const r = await send(`${SIMKL}/sync/add-to-list`, { "simkl-api-key": clientId }, key, undefined, body);
+  if (r.status === 401 || r.status === 403) throw new Error("Sign-in expired. Connect again in Accounts.");
+  if (r.status >= 400) throw new Error(`Simkl answered ${r.status}. Try again later.`);
+  const missing = [...(r.body?.not_found?.shows ?? []), ...(r.body?.not_found?.movies ?? [])];
+  return missing.length === 0;
 }

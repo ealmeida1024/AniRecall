@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { animeByMalIds, signature } from "./api";
 import {
-  listed,
+  listedOn,
   pending,
   released,
   type Account,
@@ -286,7 +286,7 @@ export async function addMal(
 ): Promise<Audit | undefined> {
   if (snapshot.provider !== "mal" || snapshot.id !== account.id)
     throw new Error("MyAnimeList import does not match the active account.");
-  if (listed(snapshot, review.media)) return;
+  if (listedOn(snapshot, review.media)) return;
   const id = review.media.idMal;
   if (!id || !released(review.media) || !pending(review))
     throw new Error("This title has no verified MyAnimeList entry.");

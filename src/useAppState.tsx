@@ -9,8 +9,9 @@ import { searchTitles, aniListViewer, credentialGraph, setAniListCredential, swi
 import { reviewWrite, syncAddition, syncRemoval } from "./sync";
 import { addMal, importMal, lookupMal, malLogin, removeMal } from "./mal";
 import { parseHistory } from "./history";
+import { missingFor, verifyAccount, writable, writeTitle, type Missing } from "./linked";
 import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait } from "./providers";
-import { setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
+import { setLinkedIds, sameAccount, type LinkedAccount, setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
 import { useTaste } from "./useTaste";
 import { applyRating, needsRating, undoRating } from "./ratings";
 import { donationUrl, desktopApp, autoBrowseModes, nav, Page, modes, reviewActions, seasonLabels, statusName, mangaFormats, animeFormats, allFormats, noRecaps, cleanSynopsis, ReviewArtwork, Backdrop, reviewTitleVariants, FittedTitle } from "./shared";
@@ -19,6 +20,11 @@ export function useAppState() {
   const [local, setLocal] = useState<Local>(fresh);
   setLang(local.language ?? detectLang());
   setTitlePreference(local.titleLanguage);
+  setLinkedIds(
+    (local.linked ?? []).flatMap((l) =>
+      Object.keys(l.snapshots[local.mediaKind ?? "ANIME"]?.entries ?? {}).map(Number),
+    ),
+  );
   const kind = local.mediaKind ?? "ANIME";
   const manga = kind === "MANGA";
   const mediaNoun = manga ? "manga" : "anime";
@@ -85,6 +91,8 @@ export function useAppState() {
   const [client, setClient] = useState("");
   const [malClient, setMalClient] = useState("");
   const [kitsuName, setKitsuName] = useState("");
+  const [matchPlan, setMatchPlan] = useState<{ account: Account; missing: Missing[] }[]>();
+  const [matchSelected, setMatchSelected] = useState<Set<string>>(new Set());
   const [historyMatches, setHistoryMatches] = useState<{ matches: { media: Media; episodes: number; name: string }[]; total: number; matched: number }>();
   const [historySelected, setHistorySelected] = useState<Set<number>>(new Set());
   const [simklClient, setSimklClient] = useState("");
@@ -175,6 +183,7 @@ export function useAppState() {
     );
     await update({ ...state.current, snapshot });
     setReady(true);
+    if (state.current.linked?.length) await refreshLinked();
   }
   async function loadAccountSnapshot(
     active: Account,
@@ -215,6 +224,22 @@ export function useAppState() {
     linked: boolean,
   ) {
     const current = state.current;
+    // Already have a main account: connect this one alongside it instead of replacing it.
+    if (current.account && !sameAccount(current.account, active)) {
+      const kind = current.mediaKind ?? "ANIME";
+      const others = (current.linked ?? []).filter((l) => !sameAccount(l.account, active));
+      await update({
+        ...current,
+        linked: [...others, { account: active, snapshots: { [kind]: snapshot } }],
+      });
+      setReady(true);
+      setNotice(
+        importOnly(active.provider)
+          ? `Linked: ${active.name} (${providerLabel(active)}). Import only: changes are never written there.`
+          : `Linked: ${active.name} (${providerLabel(active)}). Synced changes now go to every linked account.`,
+      );
+      return;
+    }
     const next = await switchLocal(
       current.account
         ? accountKey(current.account, current.mediaKind)
@@ -249,6 +274,132 @@ export function useAppState() {
       );
     });
   }
+  function providerLabel(account: Account) {
+    return ({ mal: "MyAnimeList", kitsu: "Kitsu", simkl: "Simkl", anilist: "AniList" } as const)[account.provider];
+  }
+  /** Re-import every linked account for the current library kind. Failures don't stop the others. */
+  async function refreshLinked() {
+    const kind = state.current.mediaKind ?? "ANIME";
+    const failed: string[] = [];
+    for (const link of state.current.linked ?? []) {
+      if (kind === "MANGA" && link.account.provider === "simkl") continue;
+      try {
+        setBusy("Refreshing " + providerLabel(link.account));
+        const snapshot = await loadAccountSnapshot(link.account, writable(link.account), kind);
+        const current = state.current;
+        await update({
+          ...current,
+          linked: (current.linked ?? []).map((l) =>
+            sameAccount(l.account, link.account) ? { ...l, snapshots: { ...l.snapshots, [kind]: snapshot } } : l,
+          ),
+        });
+      } catch {
+        failed.push(providerLabel(link.account));
+      }
+    }
+    if (failed.length) setNotice("Couldn't refresh: " + failed.join(", "));
+  }
+  async function unlinkAccount(target: Account) {
+    await task("Removing linked account", async () => {
+      const current = state.current;
+      const link = current.linked?.find((l) => sameAccount(l.account, target));
+      if (!link) return;
+      if (link.account.credential)
+        await invoke("store_token", { key: link.account.credential, token: null }).catch(() => undefined);
+      await update({ ...current, linked: (current.linked ?? []).filter((l) => !sameAccount(l.account, target)) });
+    });
+  }
+  /** Swap a linked account with the main one (the main one becomes linked). */
+  async function makeMain(target: Account) {
+    await task("Switching main account", async () => {
+      const current = state.current;
+      const link = current.linked?.find((l) => sameAccount(l.account, target));
+      if (!link || !current.account || !current.snapshot) return;
+      const kind = current.mediaKind ?? "ANIME";
+      const oldMain: LinkedAccount = { account: current.account, snapshots: { [kind]: current.snapshot } };
+      const rest = (current.linked ?? []).filter((l) => !sameAccount(l.account, target));
+      const next = await switchLocal(
+        accountKey(current.account, kind),
+        accountKey(target, kind),
+        current,
+        target,
+      );
+      const hasToken =
+        !!target.credential && isTauri() && (await invoke<boolean>("has_token", { key: target.credential }).catch(() => false));
+      await update({
+        ...next,
+        snapshot: link.snapshots[kind] ?? next.snapshot,
+        mediaKind: kind,
+        linked: [...rest, oldMain],
+      });
+      setAniListCredential(target.provider === "anilist" && hasToken ? target.credential : undefined);
+      setToken(hasToken && !importOnly(target.provider));
+      await refresh(hasToken && !importOnly(target.provider));
+    });
+  }
+  async function findMismatches() {
+    await task("Comparing your lists", async () => {
+      const kind = state.current.mediaKind ?? "ANIME";
+      await refreshLinked();
+      const main = state.current.account;
+      const mainSnap = state.current.snapshot;
+      if (!main || !mainSnap) return;
+      const sources = [
+        { name: providerLabel(main), snapshot: mainSnap },
+        ...(state.current.linked ?? []).flatMap((l) =>
+          l.snapshots[kind] ? [{ name: providerLabel(l.account), snapshot: l.snapshots[kind]! }] : [],
+        ),
+      ];
+      const targets = [
+        { account: main, snapshot: mainSnap },
+        ...(state.current.linked ?? []).flatMap((l) => (l.snapshots[kind] ? [{ account: l.account, snapshot: l.snapshots[kind]! }] : [])),
+      ].filter((t) => writable(t.account) && !(kind === "MANGA" && t.account.provider === "simkl"));
+      const result = targets.map((t) => ({
+        account: t.account,
+        missing: missingFor(t.snapshot, sources, kind).filter(
+          (m) => !(t.account.provider === "mal" && !m.media.idMal),
+        ),
+      }));
+      setMatchPlan(result);
+      setMatchSelected(new Set(result.flatMap((r) => r.missing.map((m) => planKey(r.account, m.media.id)))));
+    });
+  }
+  const planKey = (account: Account, id: number) => account.provider + ":" + account.id + ":" + id;
+  async function applyMatch() {
+    const plan = matchPlan;
+    if (!plan) return;
+    await task("Matching your lists", async () => {
+      const kind = state.current.mediaKind ?? "ANIME";
+      let added = 0, skipped = 0;
+      const failed: string[] = [];
+      for (const { account, missing } of plan) {
+        const chosen = missing.filter((m) => matchSelected.has(planKey(account, m.media.id)));
+        if (!chosen.length) continue;
+        const isMain = sameAccount(account, state.current.account);
+        const snapshot = isMain
+          ? state.current.snapshot
+          : state.current.linked?.find((l) => sameAccount(l.account, account))?.snapshots[kind];
+        if (!snapshot) continue;
+        try {
+          await verifyAccount(account, snapshot);
+          for (const [i, m] of chosen.entries()) {
+            setBusy(`${providerLabel(account)}: ${i + 1} / ${chosen.length}`);
+            const progress = m.status === "COMPLETED" ? (m.media.episodes ?? m.media.chapters ?? m.progress) || undefined : m.progress;
+            if (await writeTitle(account, snapshot, m.media, m.status, progress)) added++;
+            else skipped++;
+          }
+        } catch (e) {
+          failed.push(providerLabel(account) + ": " + String(e).replace(/^Error: /, ""));
+        }
+      }
+      setMatchPlan(undefined);
+      await refresh(token);
+      await refreshLinked();
+      setNotice(
+        `Lists matched: ${added} added` + (skipped ? ` · ${skipped} already there or not found` : "") + (failed.length ? ` · Failed: ${failed.join("; ")}` : ""),
+      );
+    });
+  }
   async function connectKitsu() {
     await task("Importing Kitsu library", async () => {
       const name = kitsuName.trim();
@@ -257,7 +408,7 @@ export function useAppState() {
       const kind = state.current.mediaKind ?? "ANIME";
       const { snapshot, unmatched } = await importKitsu(user.id, kind, setCount);
       await activateAccount({ provider: "kitsu", id: user.id, name: user.name }, snapshot, false);
-      if (unmatched) setNotice(`${unmatched} Kitsu titles had no AniList match and were left out.`);
+      if (unmatched) setNotice((prev) => (prev ? prev + " · " : "") + `${unmatched} Kitsu ${unmatched === 1 ? "title" : "titles"} had no AniList match and ${unmatched === 1 ? "was" : "were"} left out.`);
     });
   }
   async function connectSimkl() {
@@ -273,7 +424,7 @@ export function useAppState() {
       const user = await simklUser(clientId, key);
       const { snapshot, unmatched } = await importSimkl(clientId, key, user.id, setCount);
       await activateAccount({ provider: "simkl", id: user.id, name: user.name, credential: key, clientId }, snapshot, false);
-      if (unmatched) setNotice(`${unmatched} Simkl titles had no AniList match and were left out.`);
+      if (unmatched) setNotice((prev) => (prev ? prev + " · " : "") + `${unmatched} Simkl ${unmatched === 1 ? "title" : "titles"} had no AniList match and ${unmatched === 1 ? "was" : "were"} left out.`);
     }).finally(() => setSimklCode(""));
   }
   async function connectMal() {
@@ -1315,61 +1466,90 @@ export function useAppState() {
   async function sync() {
     await task("Verifying account and list", async () => {
       setConfirm(undefined);
-      setReady(false);
       const active = state.current.account;
-      if (importOnly(active?.provider))
-        throw new Error(providerName + " is import-only. Your reviews stay in AniRecall; connect AniList or MyAnimeList to sync.");
-      if (!active?.credential || !token)
-        throw new Error("Connect the account before syncing.");
-      const checked = await loadAccountSnapshot(active, true);
-      let next: Local = { ...state.current, snapshot: checked };
-      await update(next);
-      let added = 0,
-        conflicts = 0;
+      const kind = state.current.mediaKind ?? "ANIME";
+      const links = (state.current.linked ?? []).filter(
+        (l) => writable(l.account) && !(kind === "MANGA" && l.account.provider === "simkl"),
+      );
+      const mainWritable = !!active && !importOnly(active.provider) && !!active.credential && token;
+      if (!mainWritable && !links.length)
+        throw new Error(
+          active && importOnly(active.provider)
+            ? providerName + " is import-only. Your reviews stay in AniRecall; connect AniList or MyAnimeList to sync."
+            : "Connect the account before syncing.",
+        );
+      const items = [...queue];
+      let added = 0, conflicts = 0;
+      const sent = new Set<number>();
+      const failed: string[] = [];
+      setReady(false);
       try {
-        for (const [index, r] of queue.entries()) {
-          setBusy(
-            `Syncing ${index + 1} of ${queue.length} with ${providerName}`,
-          );
-          const addition =
-            active.provider === "mal"
-              ? await (() => {
-                  const { status, progress } = reviewWrite(r);
-                  return addMal(
-                    active,
-                    checked,
-                    r,
-                    status,
-                    progress,
-                    undefined,
-                    true,
-                  );
-                })()
-              : await syncAddition(
-                  checked,
-                  r,
-                  credentialGraph(active.credential),
-                  true,
-                );
-          if (!addition) {
-            conflicts++;
-            continue;
+        if (mainWritable && active) {
+          const checked = await loadAccountSnapshot(active, true);
+          await update({ ...state.current, snapshot: checked });
+          for (const [index, r] of items.entries()) {
+            setBusy(`Syncing ${index + 1} of ${items.length} with ${providerName}`);
+            const addition =
+              active.provider === "mal"
+                ? await (() => {
+                    const { status, progress } = reviewWrite(r);
+                    return addMal(active, checked, r, status, progress, undefined, true);
+                  })()
+                : await syncAddition(checked, r, credentialGraph(active.credential), true);
+            if (!addition) {
+              conflicts++;
+              continue;
+            }
+            sent.add(r.media.id);
+            await update({
+              ...state.current,
+              reviews: { ...state.current.reviews, [r.media.id]: { ...r, synced: true } },
+              audit: [...state.current.audit, addition],
+            });
+            added++;
           }
-          next = {
-            ...state.current,
-            reviews: {
-              ...state.current.reviews,
-              [r.media.id]: { ...r, synced: true },
-            },
-            audit: [...state.current.audit, addition],
-          };
-          await update(next);
-          added++;
+        }
+        // Then every linked account that can be written to.
+        for (const link of links) {
+          const label = providerLabel(link.account);
+          try {
+            setBusy("Refreshing " + label);
+            const snapshot = await loadAccountSnapshot(link.account, true, kind);
+            await verifyAccount(link.account, snapshot);
+            const written = { ...(link.written ?? {}) };
+            for (const [index, r] of items.entries()) {
+              if (written[r.media.id] || snapshot.entries[r.media.id]) continue;
+              setBusy(`Syncing ${index + 1} of ${items.length} with ${label}`);
+              const { status, progress } = reviewWrite(r);
+              if (await writeTitle(link.account, snapshot, r.media, status, progress)) {
+                written[r.media.id] = true;
+                sent.add(r.media.id);
+              }
+            }
+            const current = state.current;
+            await update({
+              ...current,
+              linked: (current.linked ?? []).map((l) =>
+                sameAccount(l.account, link.account) ? { ...l, written, snapshots: { ...l.snapshots, [kind]: snapshot } } : l,
+              ),
+            });
+          } catch (e) {
+            failed.push(label + ": " + String(e).replace(/^Error: /, ""));
+          }
+        }
+        // With an import-only main account, a title counts as synced once a linked account has it.
+        if (!mainWritable && sent.size) {
+          const reviews = { ...state.current.reviews };
+          for (const id of sent) if (reviews[id]) reviews[id] = { ...reviews[id], synced: true };
+          await update({ ...state.current, reviews });
+          added = sent.size;
         }
       } finally {
-        await refresh(true);
+        await refresh(token);
       }
-      setNotice("Added: " + added + " · Already present: " + conflicts);
+      setNotice(
+        "Added: " + added + " · Already present: " + conflicts + (failed.length ? " · Failed: " + failed.join("; ") : ""),
+      );
     });
   }
   async function undoRemote(id: number) {
@@ -2257,6 +2437,16 @@ export function useAppState() {
     resetHistory,
     exportLocal,
     importBackup,
+    unlinkAccount,
+    makeMain,
+    findMismatches,
+    applyMatch,
+    matchPlan,
+    setMatchPlan,
+    matchSelected,
+    setMatchSelected,
+    planKey,
+    providerLabel,
     undoSyncedRating,
     newSeasons,
     importHistory,

@@ -11,7 +11,7 @@ import {
   pending,
   released,
   type Audit,
-  listed,
+  listedOn,
   type Review,
   type Snapshot,
 } from "./core";
@@ -70,7 +70,7 @@ export async function syncAddition(
   verifiedViewer = false,
 ): Promise<Audit | undefined> {
   const { media } = review;
-  if (listed(snapshot, media)) return;
+  if (listedOn(snapshot, media)) return;
   const { status, progress } = reviewWrite(review);
   if (!verifiedViewer) await assertViewer(snapshot.id, request);
   if (await remoteEntry(media.id, request)) return;

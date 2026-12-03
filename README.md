@@ -8,7 +8,13 @@ AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), 
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
 
-## What's new in 0.6.0
+## What's new in 0.7.0
+
+- **Linked accounts**: connect AniList, MyAnimeList, Kitsu and Simkl at the same time. Synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.
+- **Match my lists**: see what each account is missing compared to the others, and copy it over with one click.
+- Kitsu stays import-only, with a warning in Accounts.
+
+### 0.6.0
 
 - **Year in Review**: episodes, hours watched, your top shows, genres and a month-by-month chart.
 - **Import your Netflix or Crunchyroll watch history** and mark what's missing from your list.
@@ -41,7 +47,7 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 - **Pending Sync** previews every change before it's written to AniList or MyAnimeList, and the sync log lets you undo.
 - **Anime and manga** have separate reviews, ratings, filters and history.
 - **Keyboard-first**: number keys pick an answer, → skips, ↓ blacklists, ← or Backspace goes back. Undo works several steps deep.
-- **Works with AniList, MyAnimeList, Kitsu and Simkl.** AniList and MyAnimeList can sync changes back; Kitsu and Simkl are import-only.
+- **Works with AniList, MyAnimeList, Kitsu and Simkl, all at once.** Link several accounts and AniRecall keeps them in step: AniList, MyAnimeList and Simkl get your synced changes; Kitsu is import-only.
 - **Your language**: English, Spanish, Portuguese, Russian or Japanese, and English or romaji titles.
 - **Five themes plus Match system** (dark and light manga-page styles), window size presets including a phone layout, and reduced-motion support.
 - **Backups**: export your reviews and ratings to a file and import them on another computer.

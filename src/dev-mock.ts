@@ -6,7 +6,7 @@ const synopsis =
 
 function media(type: Kind, id: number, romaji: string, genres: string[], english: string | null = null, banner = true) {
   return {
-    id, idMal: null, type, genres,
+    id, idMal: 1000 + id, type, genres,
     title: { romaji, english, native: null, userPreferred: romaji },
     synonyms: [], tags: [{ name: "Shounen", rank: 80, isMediaSpoiler: false }],
     format: type === "MANGA" ? "MANGA" : "TV", status: "FINISHED",
@@ -25,6 +25,23 @@ export function installMock() {
   const real = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    // Fake Kitsu user "demo-kitsu": one title shared with the AniList mock (MAL 1001) and one only on Kitsu (MAL 1015).
+    if (url.includes("kitsu.io/api/edge/users")) {
+      return new Response(JSON.stringify({ data: [{ id: "77", attributes: { name: "demo-kitsu" } }] }));
+    }
+    if (url.includes("kitsu.io/api/edge/library-entries")) {
+      const entry = (id: string, media: string, status: string) => ({
+        id, attributes: { status, progress: 12, ratingTwenty: 16 },
+        relationships: { anime: { data: { type: "anime", id: media } } },
+      });
+      const anime = (id: string, map: string) => ({ type: "anime", id, relationships: { mappings: { data: [{ id: map }] } } });
+      const mapping = (id: string, mal: string) => ({ type: "mappings", id, attributes: { externalSite: "myanimelist/anime", externalId: mal } });
+      return new Response(JSON.stringify({
+        data: [entry("1", "a1", "completed"), entry("2", "a2", "current")],
+        included: [anime("a1", "m1"), anime("a2", "m2"), mapping("m1", "1001"), mapping("m2", "1015")],
+        links: {},
+      }));
+    }
     if (!url.includes("graphql.anilist.co")) return real(input, init);
     const body = JSON.parse(String(init?.body ?? "{}"));
     const q: string = body.query ?? "";
