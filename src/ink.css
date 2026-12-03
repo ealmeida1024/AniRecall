@@ -3238,3 +3238,6 @@ dialog.panel.library-dialog {
 @media (max-width: 720px) {
   .manga-shell .linked-accounts > ul > li { grid-template-columns: 1fr; }
 }
+
+.manga-shell .sync-toggle { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--t-sm); cursor: pointer; }
+.manga-shell .sync-toggle input { width: 18px; height: 18px; accent-color: var(--spot); }

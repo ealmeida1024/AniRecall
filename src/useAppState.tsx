@@ -234,8 +234,8 @@ export function useAppState() {
       });
       setReady(true);
       setNotice(
-        importOnly(active.provider)
-          ? `Linked: ${active.name} (${providerLabel(active)}). Import only: changes are never written there.`
+        !writable(active)
+          ? `Linked: ${active.name} (${providerLabel(active)}). ` + (active.provider === "kitsu" ? "Import only: changes are never written there." : "Read only until you sign in.")
           : `Linked: ${active.name} (${providerLabel(active)}). Synced changes now go to every linked account.`,
       );
       return;
@@ -298,6 +298,13 @@ export function useAppState() {
       }
     }
     if (failed.length) setNotice("Couldn't refresh: " + failed.join(", "));
+  }
+  async function setLinkSync(target: Account, on: boolean) {
+    const current = state.current;
+    await update({
+      ...current,
+      linked: (current.linked ?? []).map((l) => (sameAccount(l.account, target) ? { ...l, sync: on } : l)),
+    });
   }
   async function unlinkAccount(target: Account) {
     await task("Removing linked account", async () => {
@@ -1469,7 +1476,7 @@ export function useAppState() {
       const active = state.current.account;
       const kind = state.current.mediaKind ?? "ANIME";
       const links = (state.current.linked ?? []).filter(
-        (l) => writable(l.account) && !(kind === "MANGA" && l.account.provider === "simkl"),
+        (l) => l.sync !== false && writable(l.account) && !(kind === "MANGA" && l.account.provider === "simkl"),
       );
       const mainWritable = !!active && !importOnly(active.provider) && !!active.credential && token;
       if (!mainWritable && !links.length)
@@ -2438,6 +2445,7 @@ export function useAppState() {
     exportLocal,
     importBackup,
     unlinkAccount,
+    setLinkSync,
     makeMain,
     findMismatches,
     applyMatch,

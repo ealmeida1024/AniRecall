@@ -561,11 +561,11 @@ export const dict: Record<string, [string, string, string, string]> = {
   ],
   // ---- Linked accounts
   "Your accounts": ["Tus cuentas", "Suas contas", "Ваши аккаунты", "あなたのアカウント"],
-  "Connect more than one service and AniRecall keeps them in step: synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.": [
-    "Conecta más de un servicio y AniRecall los mantiene iguales: los cambios sincronizados van a todas las cuentas que admiten escritura, y el descubrimiento omite lo que ya está en cualquiera de tus listas.",
-    "Conecte mais de um serviço e o AniRecall os mantém iguais: as mudanças sincronizadas vão para todas as contas que aceitam escrita, e a descoberta pula o que já está em qualquer uma das suas listas.",
-    "Подключите несколько сервисов, и AniRecall будет держать их одинаковыми: синхронизация идёт во все аккаунты с записью, а поиск пропускает то, что есть в любом из списков.",
-    "複数のサービスを接続すると、AniRecallがそろえて管理します。同期した変更は書き込み可能なすべてのアカウントに送られ、発見モードはどのリストにある作品も表示しません。",
+  "Connect more than one service and AniRecall keeps them in step: synced changes go to every account you choose below, and Discovery skips anything on any of your lists.": [
+    "Conecta más de un servicio y AniRecall los mantiene iguales: los cambios sincronizados van a las cuentas que elijas abajo, y el descubrimiento omite lo que ya está en cualquiera de tus listas.",
+    "Conecte mais de um serviço e o AniRecall os mantém iguais: as mudanças sincronizadas vão para as contas que você escolher abaixo, e a descoberta pula o que já está em qualquer uma das suas listas.",
+    "Подключите несколько сервисов, и AniRecall будет держать их одинаковыми: синхронизация идёт в выбранные ниже аккаунты, а поиск пропускает то, что есть в любом из списков.",
+    "複数のサービスを接続すると、AniRecallがそろえて管理します。同期した変更は下で選んだアカウントに送られ、発見モードはどのリストにある作品も表示しません。",
   ],
   Main: ["Principal", "Principal", "Основной", "メイン"],
   Linked: ["Vinculada", "Vinculada", "Связан", "連携中"],
@@ -610,4 +610,6 @@ export const dict: Record<string, [string, string, string, string]> = {
     "Пока ни в один аккаунт нельзя записывать. Войдите в AniList или MyAnimeList или подключите Simkl, чтобы копировать тайтлы.",
     "書き込みできるアカウントがまだありません。作品をコピーするには、AniListかMyAnimeListにサインインするか、Simklを接続してください。",
   ],
+  "Send synced changes here": ["Enviar aquí los cambios sincronizados", "Enviar as mudanças sincronizadas para cá", "Отправлять сюда синхронизацию", "同期した変更をここにも送る"],
+  "Read only (sync off)": ["Solo lectura (sincronización desactivada)", "Só leitura (sincronização desligada)", "Только чтение (синхронизация выкл.)", "読み取りのみ（同期オフ）"],
 };

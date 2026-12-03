@@ -1,3 +1,4 @@
+import { writable } from "../linked";
 import { statusName } from "../shared";
 import { importOnly } from "../core";
 import { t } from "../i18n";
@@ -6,14 +7,14 @@ import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, unlinkAccount, makeMain, findMismatches, applyMatch, matchPlan, setMatchPlan, matchSelected, setMatchSelected, planKey, providerLabel, local, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
+  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, unlinkAccount, setLinkSync, makeMain, findMismatches, applyMatch, matchPlan, setMatchPlan, matchSelected, setMatchSelected, planKey, providerLabel, local, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (
                 <section className="panel current-account linked-accounts">
                   <h2>{t("Your accounts")}</h2>
                   <p className="empty">
-                    {t("Connect more than one service and AniRecall keeps them in step: synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.")}
+                    {t("Connect more than one service and AniRecall keeps them in step: synced changes go to every account you choose below, and Discovery skips anything on any of your lists.")}
                   </p>
                   <ul>
                     <li>
@@ -31,12 +32,25 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                           <strong>{link.account.name}</strong>
                           <small>
                             {providerLabel(link.account)} ·{" "}
-                            {importOnly(link.account.provider)
-                              ? t("Import only")
-                              : link.account.credential
-                                ? t("Sync enabled")
+                            {writable(link.account)
+                              ? link.sync === false
+                                ? t("Read only (sync off)")
+                                : t("Sync enabled")
+                              : link.account.provider === "kitsu"
+                                ? t("Import only")
                                 : t("Public import")}
                           </small>
+                          {writable(link.account) && (
+                            <label className="sync-toggle">
+                              <input
+                                type="checkbox"
+                                checked={link.sync !== false}
+                                disabled={!!busy}
+                                onChange={(e) => void setLinkSync(link.account, e.target.checked)}
+                              />
+                              {t("Send synced changes here")}
+                            </label>
+                          )}
                           {link.account.provider === "kitsu" && (
                             <small className="warning">
                               {t("Kitsu is import-only: AniRecall reads this list but never writes to it, so changes you sync won't appear on Kitsu.")}

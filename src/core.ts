@@ -184,6 +184,8 @@ export type LinkedAccount = {
   account: Account;
   /** Last imported list per library kind ("ANIME" / "MANGA"). */
   snapshots: Partial<Record<MediaKind, Snapshot>>;
+  /** false = only read this account; Sync sends it nothing. Unset means on. */
+  sync?: boolean;
   /** AniList ids AniRecall already wrote to this account, so nothing is sent twice. */
   written?: Record<number, true>;
 };
