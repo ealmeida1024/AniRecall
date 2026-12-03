@@ -90,7 +90,15 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": true,
-    "windows": {}
+    "publisher": "ealmeida1024",
+    "copyright": "Copyright (c) 2026 AniRecall contributors. MIT License.",
+    "category": "Utility",
+    "shortDescription": "Find anime and manga missing from your AniList or MyAnimeList.",
+    "longDescription": "AniRecall is a free, open-source desktop app that finds anime and manga you watched or read but never added to your list, and syncs only the changes you confirm.",
+    "homepage": "https://github.com/ealmeida1024/AniRecall",
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    }
   },
   "plugins": {
     "updater": {
