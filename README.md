@@ -12,6 +12,7 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 
 - **Linked accounts**: connect AniList, MyAnimeList, Kitsu and Simkl at the same time. Synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.
 - **Match my lists**: see what each account is missing compared to the others, and copy it over with one click.
+- **Your choice per account**: a "Send synced changes here" switch on each linked account.
 - Kitsu stays import-only, with a warning in Accounts.
 
 ### 0.6.0

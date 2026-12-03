@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 (2026-12-03)
+
+- **Choose which linked accounts get your synced changes.** Each linked account has a "Send synced changes here" switch (on by default). Turn it off and that account is only read: it still counts for Discovery and Match my lists, but Sync sends it nothing.
+- Fixed: a linked Simkl account was labelled "Import only" even though AniRecall can write to it.
+
 ## 0.7.0 (2026-12-03)
 
 **Linked accounts**
