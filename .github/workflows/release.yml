@@ -26,7 +26,7 @@ jobs:
               src-tauri/target/release/bundle/nsis/*.exe.sig
           - os: macos-latest
             name: macos-universal
-            args: --target universal-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
             bundles: |
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
               src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (2026-12-03)
+
+- **Match my lists fixes disagreements.** Titles on two accounts with a different status, progress or score are listed under "Different on...", showing what changes. You pick which way each one goes.
+- **Copy scores (optional).** Scores are converted to each account's own scale: for AniList, the one picked in your AniList settings (100 points, 10.0, 10, 5 stars or 3 smileys); 1-10 for MyAnimeList and Simkl. 8/10 and 80/100 count as the same score.
+- **Sync log with retry.** Every change sent to an account is recorded with whether it worked. Failed changes can be retried from Accounts or Pending Sync.
+- **List backups.** Save every connected list as JSON, or export as MyAnimeList XML. Restoring loads the file into Match my lists, so you choose what to put back.
+- **Airing this week.** Home shows the next 7 days of episodes for anime you're watching or planning, in your local time.
+- **Mac auto-updates.** Mac builds now include the update package, so the next release installs itself on Mac too.
+
 ## 0.7.1 (2026-12-03)
 
 - **Choose which linked accounts get your synced changes.** Each linked account has a "Send synced changes here" switch (on by default). Turn it off and that account is only read: it still counts for Discovery and Match my lists, but Sync sends it nothing.

@@ -79,6 +79,8 @@ export type Account = {
   credential?: string;
   /** Simkl app client ID (public, user-registered). */
   clientId?: string;
+  /** AniList only: the score scale picked in the user's AniList settings. */
+  scoreFormat?: import("./scores").ScoreFormat;
 };
 export const accountKey = (account: Account, kind: MediaKind = "ANIME") =>
   account.provider + ":" + account.id + (kind === "MANGA" ? ":manga" : "");
@@ -220,6 +222,26 @@ export type Local = {
   genrePriorities?: string[];
   hideRecaps?: boolean;
   blacklist?: Record<number, { media: Media; ids: number[] }>;
+  /** Match my lists also copies scores, converted to each account's scale. */
+  copyScores?: boolean;
+  /** Recent writes to accounts, newest first, so failures can be seen and retried. */
+  syncLog?: LogEntry[];
+};
+export type LogEntry = {
+  at: number;
+  /** accountKey of the account written to. */
+  account: string;
+  label: string;
+  action: "add" | "update";
+  media: Media;
+  status?: Status;
+  progress?: number;
+  /** 0-100 base. */
+  score?: number;
+  ok: boolean;
+  error?: string;
+  /** A later retry succeeded. */
+  retried?: boolean;
 };
 export const fresh: Local = {
   reviews: {},

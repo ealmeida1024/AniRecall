@@ -1,13 +1,14 @@
 import { writable } from "../linked";
 import { statusName } from "../shared";
-import { importOnly } from "../core";
+import { importOnly, type Status } from "../core";
+import { formatOf, showScore } from "../scores";
 import { t } from "../i18n";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { desktopApp } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function Accounts({ ctx }: { ctx: AppCtx }) {
-  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, unlinkAccount, setLinkSync, makeMain, findMismatches, applyMatch, matchPlan, setMatchPlan, matchSelected, setMatchSelected, planKey, providerLabel, local, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
+  const { busy, token, client, setClient, malClient, setMalClient, publicName, setPublicName, kitsuName, setKitsuName, simklClient, setSimklClient, simklCode, connectKitsu, connectSimkl, unlinkAccount, setLinkSync, retryFailed, clearLog, exportLists, restoreLists, setCopyScores, fixKey, fixChange, makeMain, findMismatches, applyMatch, matchPlan, setMatchPlan, matchSelected, setMatchSelected, planKey, providerLabel, local, importHistory, applyHistory, historyMatches, setHistoryMatches, historySelected, setHistorySelected, secret, setSecret, task, connectPublic, connectMal, disconnect, account, providerName, connect, listButton } = ctx;
   return (
     <div className="account-page">
               {account && (
@@ -68,23 +69,52 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                       </li>
                     ))}
                   </ul>
-                  {(local.linked ?? []).length > 0 && (
-                    <div className="actions">
+                  <div className="actions">
+                    {(local.linked ?? []).length > 0 && (
                       <button type="button" disabled={!!busy} onClick={() => void findMismatches()}>
                         {t("Match my lists")}
                       </button>
-                    </div>
-                  )}
+                    )}
+                    <button type="button" disabled={!!busy} onClick={() => exportLists("json")}>
+                      {t("Back up my lists")}
+                    </button>
+                    <button type="button" disabled={!!busy} onClick={() => exportLists("xml")}>
+                      {t("Export as MyAnimeList XML")}
+                    </button>
+                    <label className="file-button">
+                      <input
+                        type="file"
+                        accept=".json,.xml,application/json,application/xml,text/xml"
+                        disabled={!!busy}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) void restoreLists(file);
+                        }}
+                      />
+                      <span>{t("Restore from a backup")}</span>
+                    </label>
+                  </div>
+                  <p className="empty">
+                    {t("Restoring compares the backup with your accounts in Match my lists. You choose what to put back; nothing changes until you apply.")}
+                  </p>
                   {matchPlan && (
                     <div className="match-plan">
                       {!matchPlan.length ? (
                         <p role="status">{t("None of your accounts can be written to yet. Sign in to AniList or MyAnimeList, or connect Simkl, to copy titles.")}</p>
-                      ) : matchPlan.every((p) => !p.missing.length) ? (
+                      ) : matchPlan.every((p) => !p.missing.length && !p.mismatches.length) ? (
                         <p role="status">{t("Your lists already match.")}</p>
                       ) : (
                         <>
                           <p className="empty">
-                            {t("Titles your other lists have that this account doesn't. Choose what to copy; each is added with the same status. Scores aren't copied.")}
+                            {t("Titles your other lists have that this account doesn't, and titles where your lists disagree. Choose what to change.")}
+                          </p>
+                          <label className="sync-toggle">
+                            <input type="checkbox" checked={!!local.copyScores} disabled={!!busy} onChange={(e) => void setCopyScores(e.target.checked)} />
+                            {t("Copy scores too")}
+                          </label>
+                          <p className="empty">
+                            {t("Scores are converted to each account's own scale. For AniList that's the scale picked in your AniList settings (100 points, 10 points, 5 stars or 3 smileys).")}
                           </p>
                           {matchPlan.map(({ account: target, missing }) =>
                             missing.length ? (
@@ -121,9 +151,56 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                               </details>
                             ) : null,
                           )}
+                          {matchPlan.map(({ account: target, mismatches }) => {
+                            const rows = mismatches.filter((m) => Object.keys(fixChange(m)).length);
+                            if (!rows.length) return null;
+                            const format = formatOf(target);
+                            const describe = (status: Status, progress: number, score: number, m: (typeof rows)[number]) =>
+                              [
+                                m.diff.status && t(statusName[status]),
+                                m.diff.progress && t("progress") + " " + progress,
+                                m.diff.score && local.copyScores && showScore(score, format),
+                              ].filter(Boolean).join(" · ");
+                            return (
+                              <details key={"fix" + target.provider + target.id} open>
+                                <summary>
+                                  {t("Different on")} {providerLabel(target)} ({target.name}): {rows.filter((m) => matchSelected.has(fixKey(target, m))).length} / {rows.length}
+                                </summary>
+                                <ul className="history-list">
+                                  {rows.map((m) => {
+                                    const key = fixKey(target, m);
+                                    return (
+                                      <li key={key}>
+                                        <label>
+                                          <input
+                                            type="checkbox"
+                                            checked={matchSelected.has(key)}
+                                            onChange={(e) => {
+                                              const next = new Set(matchSelected);
+                                              // One direction per title: picking this row clears the others for the same title.
+                                              for (const k of [...next]) if (k.startsWith("fix:") && k.split(":")[3] === String(m.media.id)) next.delete(k);
+                                              if (e.target.checked) next.add(key);
+                                              setMatchSelected(next);
+                                            }}
+                                          />
+                                          <img src={m.media.coverImage?.large} alt="" loading="lazy" />
+                                          <span>
+                                            <strong>{m.media.title.english || m.media.title.romaji}</strong>
+                                            <small>
+                                              {describe(m.current.status, m.current.progress, m.current.score, m)} → {describe(m.status, m.progress, m.score, m)} ({t("from")} {m.from})
+                                            </small>
+                                          </span>
+                                        </label>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </details>
+                            );
+                          })}
                           <div className="actions">
                             <button className="primary" disabled={!!busy || !matchSelected.size} onClick={() => void applyMatch()}>
-                              {t("Copy selected")} ({matchSelected.size})
+                              {t("Apply selected")} ({matchSelected.size})
                             </button>
                             <button type="button" onClick={() => setMatchPlan(undefined)}>{t("Cancel")}</button>
                           </div>
@@ -131,6 +208,40 @@ export function Accounts({ ctx }: { ctx: AppCtx }) {
                         </>
                       )}
                     </div>
+                  )}
+                  {(local.syncLog ?? []).length > 0 && (
+                    <details className="sync-log">
+                      <summary>
+                        {t("Changes sent to your accounts")} · {(local.syncLog ?? []).filter((e) => !e.ok && !e.retried).length} {t("failed")}
+                      </summary>
+                      <ul className="history-list">
+                        {(local.syncLog ?? []).slice(0, 60).map((e, i) => (
+                          <li key={e.at + ":" + i} className={e.ok ? "" : e.retried ? "retried" : "failed"}>
+                            <span>
+                              <strong>{e.media.title.english || e.media.title.romaji}</strong>
+                              <small>
+                                {new Date(e.at).toLocaleString()} · {e.label} · {e.action === "add" ? t("added") : t("updated")}
+                                {e.status ? " · " + t(statusName[e.status]) : ""}
+                                {" · "}
+                                {e.ok ? t("done") : e.retried ? t("retried") : t("failed") + ": " + (e.error ?? "")}
+                              </small>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="actions">
+                        <button
+                          className="primary"
+                          disabled={!!busy || !(local.syncLog ?? []).some((e) => !e.ok && !e.retried)}
+                          onClick={() => void retryFailed()}
+                        >
+                          {t("Retry failed")}
+                        </button>
+                        <button type="button" disabled={!!busy} onClick={() => void clearLog()}>
+                          {t("Clear log")}
+                        </button>
+                      </div>
+                    </details>
                   )}
                 </section>
               )}

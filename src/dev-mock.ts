@@ -46,6 +46,23 @@ export function installMock() {
     const body = JSON.parse(String(init?.body ?? "{}"));
     const q: string = body.query ?? "";
     if (/\bmutation\b/.test(q)) return new Response("{}", { status: 403 });
+    if (q.includes("airingSchedules")) {
+      const now = Math.floor(Date.now() / 1000);
+      const airingSchedules = [
+        { mediaId: 2, episode: 8, airingAt: now + 3600 * 5 },
+        { mediaId: 2, episode: 9, airingAt: now + 3600 * 5 + 7 * 86400 - 7200 },
+        { mediaId: 3, episode: 13, airingAt: now + 86400 * 3 },
+      ];
+      return new Response(JSON.stringify({ data: { Page: { pageInfo: { hasNextPage: false }, airingSchedules } } }));
+    }
+    const malIds = q.match(/idMal_in:\[([\d,]+)\]/);
+    if (malIds) {
+      const kind: Kind = q.includes("MANGA") ? "MANGA" : "ANIME";
+      const list = malIds[1].split(",").map(Number).filter((m) => m > 1000 && m < 1040).map((m) => media(kind, m - 1000, `${kind === "MANGA" ? "Manga" : "Anime"} #${m - 1000}`, ["Action"]));
+      return new Response(JSON.stringify({ data: { m0: { media: list } } }));
+    }
+    if (q.includes("mediaListOptions"))
+      return new Response(JSON.stringify({ data: { User: { mediaListOptions: { scoreFormat: "POINT_5" } } } }));
     // ?mock=catalog: fake list, real read-only AniList catalogue (for screenshots).
     if (new URLSearchParams(location.search).get("mock") === "catalog" && !q.includes("MediaListCollection"))
       return real(input, init);
@@ -58,6 +75,7 @@ export function installMock() {
       updatedAt: Math.floor(Date.now() / 1000) - i * 86400 * 40,
       media: {
         ...media(kind, i + 1, `${L} ${n}`, ["Action"]),
+        ...(i > 0 ? { status: "RELEASING" } : {}),
         // The first entry has an airing sequel and an announced one, for the "new seasons" panel.
         relations: i === 0 ? { edges: [
           { relationType: "SEQUEL", node: { ...media(kind, 90, `${L} Owned completed Season 2`, ["Action"]), status: "RELEASING" } },

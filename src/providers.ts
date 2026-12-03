@@ -27,10 +27,10 @@ async function getJson(url: string, headers: Record<string, string> = {}, creden
   return r.body;
 }
 
-async function toAniList(
-  rows: { mal?: number; anilist?: number; status: Status; score: number; progress: number }[],
+export async function toAniList(
+  rows: { mal?: number; anilist?: number; status: Status; score: number; score100?: number; progress: number }[],
   kind: MediaKind,
-  provider: "kitsu" | "simkl",
+  provider: Snapshot["provider"],
   userId: number,
 ): Promise<{ snapshot: Snapshot; unmatched: number }> {
   const mal = [...new Set(rows.map((r) => r.mal).filter((n): n is number => !!n))];
@@ -46,7 +46,7 @@ async function toAniList(
     }
     entries[m.id] = {
       media: m, mediaId: m.id, id: m.id, groups: [], status: row.status,
-      score: row.score, score100: row.score * 10, progress: row.progress,
+      score: row.score, score100: row.score100 ?? row.score * 10, progress: row.progress,
     };
   }
   return { snapshot: { id: userId, provider, entries, at: Date.now(), ...(kind === "MANGA" ? { kind } : {}) }, unmatched };
@@ -196,4 +196,15 @@ export async function simklAddToList(clientId: string, key: string, media: Media
   if (r.status >= 400) throw new Error(`Simkl answered ${r.status}. Try again later.`);
   const missing = [...(r.body?.not_found?.shows ?? []), ...(r.body?.not_found?.movies ?? [])];
   return missing.length === 0;
+}
+
+/** Set (1-10) or clear (0) a Simkl rating. */
+export async function simklRate(clientId: string, key: string, media: Media, rating: number) {
+  const ids: Record<string, number> = { anilist: media.id };
+  if (media.idMal) ids.mal = media.idMal;
+  const item = rating ? { rating, ids } : { ids };
+  const body = media.format === "MOVIE" ? { movies: [item] } : { shows: [item] };
+  const r = await send(`${SIMKL}/sync/ratings${rating ? "" : "/remove"}`, { "simkl-api-key": clientId }, key, undefined, body);
+  if (r.status === 401 || r.status === 403) throw new Error("Sign-in expired. Connect again in Accounts.");
+  if (r.status >= 400) throw new Error(`Simkl answered ${r.status}. Try again later.`);
 }

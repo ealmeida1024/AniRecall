@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { listed, setLinkedIds, type Media, type Snapshot } from "./core";
 import { missingFor, writable } from "./linked";
 
@@ -33,4 +33,19 @@ it("knows which accounts can be written to", () => {
   expect(writable({ provider: "anilist", id: 1, name: "a" })).toBe(false);
   expect(writable({ provider: "kitsu", id: 1, name: "a", credential: "k" })).toBe(false);
   expect(writable({ provider: "simkl", id: 1, name: "a", credential: "k", clientId: "c" })).toBe(true);
+});
+
+describe("mismatchesFor", () => {
+  const item = (id: number) => ({ id, idMal: id + 1000, type: "ANIME", title: { romaji: "T" + id }, format: "TV" }) as never;
+  const snap = (entries: [number, string, number, number][]) =>
+    ({ id: 1, at: 0, entries: Object.fromEntries(entries.map(([id, status, progress, score100]) => [id, { media: item(id), mediaId: id, id, groups: [], status, progress, score: score100 / 10, score100 }])) }) as never;
+  it("finds status, progress and score differences, comparing scores on the target's scale", async () => {
+    const { mismatchesFor } = await import("./linked");
+    const target = { account: { provider: "anilist", id: 1, name: "a", scoreFormat: "POINT_5" } as never, snapshot: snap([[1, "CURRENT", 5, 0], [2, "COMPLETED", 12, 80], [3, "COMPLETED", 12, 80]]) };
+    const other = snap([[1, "COMPLETED", 12, 90], [2, "COMPLETED", 12, 76], [3, "COMPLETED", 12, 40]]);
+    const rows = mismatchesFor(target, [{ name: "MAL", snapshot: other }], "ANIME");
+    expect(rows.map((r) => r.media.id)).toEqual([1, 3]);
+    expect(rows[0].diff).toEqual({ status: true, progress: true, score: true });
+    expect(rows[1].diff).toEqual({ status: false, progress: false, score: true });
+  });
 });

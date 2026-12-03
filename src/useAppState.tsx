@@ -5,13 +5,14 @@ import { ArrowLeft, Check, Film, Ellipsis, Heart, RefreshCw } from "lucide-react
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { currentMonitor, getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { searchTitles, aniListViewer, credentialGraph, setAniListCredential, switchLocal, browse, detail, fetchDiscoveryBatch, lookupAnime, importList, loadLocal, recommended, saveLocal, saveReviews } from "./api";
+import { searchTitles, airingSoon, aniListScoreFormat, aniListViewer, credentialGraph, setAniListCredential, switchLocal, browse, detail, fetchDiscoveryBatch, lookupAnime, importList, loadLocal, recommended, saveLocal, saveReviews } from "./api";
 import { reviewWrite, syncAddition, syncRemoval } from "./sync";
 import { addMal, importMal, lookupMal, malLogin, removeMal } from "./mal";
 import { parseHistory } from "./history";
-import { missingFor, verifyAccount, writable, writeTitle, type Missing } from "./linked";
-import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait } from "./providers";
-import { setLinkedIds, sameAccount, type LinkedAccount, setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type Media, type Status } from "./core";
+import { listToMalXml, listsToJson, parseListBackup } from "./listBackup";
+import { mismatchesFor, missingFor, updateTitle, verifyAccount, writable, writeTitle, type Mismatch, type Missing } from "./linked";
+import { importKitsu, importSimkl, kitsuUser, simklPin, simklUser, simklWait, toAniList } from "./providers";
+import { setLinkedIds, sameAccount, type LinkedAccount, setTitlePreference, importOnly, blacklistedIds, candidates, continuity, prioritizeContinuity, reversibleReviews, rewindReviews, discoveryFormats, includesDiscoveryFormat, recapIds, released, type DiscoveryFormat, fresh, pending, accountKey, listed, type Account, type Snapshot, type MediaKind, type ReviewStep, rank, relationName, title, type Decision, mangaThemes, matchesRelease, preferredSeasons, mixTasteSeasons, prioritizeGenres, windowPresets, windowPresetSize, type Local, type LogEntry, type Media, type Status } from "./core";
 import { useTaste } from "./useTaste";
 import { applyRating, needsRating, undoRating } from "./ratings";
 import { donationUrl, desktopApp, autoBrowseModes, nav, Page, modes, reviewActions, seasonLabels, statusName, mangaFormats, animeFormats, allFormats, noRecaps, cleanSynopsis, ReviewArtwork, Backdrop, reviewTitleVariants, FittedTitle } from "./shared";
@@ -91,7 +92,7 @@ export function useAppState() {
   const [client, setClient] = useState("");
   const [malClient, setMalClient] = useState("");
   const [kitsuName, setKitsuName] = useState("");
-  const [matchPlan, setMatchPlan] = useState<{ account: Account; missing: Missing[] }[]>();
+  const [matchPlan, setMatchPlan] = useState<{ account: Account; missing: Missing[]; mismatches: Mismatch[] }[]>();
   const [matchSelected, setMatchSelected] = useState<Set<string>>(new Set());
   const [historyMatches, setHistoryMatches] = useState<{ matches: { media: Media; episodes: number; name: string }[]; total: number; matched: number }>();
   const [historySelected, setHistorySelected] = useState<Set<number>>(new Set());
@@ -277,6 +278,83 @@ export function useAppState() {
   function providerLabel(account: Account) {
     return ({ mal: "MyAnimeList", kitsu: "Kitsu", simkl: "Simkl", anilist: "AniList" } as const)[account.provider];
   }
+  const logKey = (account: Account) => account.provider + ":" + account.id;
+  /** Add writes to the sync log (newest first, last 300 kept). */
+  async function logWrites(entries: LogEntry[]) {
+    if (!entries.length) return;
+    const current = state.current;
+    await update({ ...current, syncLog: [...entries.reverse(), ...(current.syncLog ?? [])].slice(0, 300) });
+  }
+  function logEntry(account: Account, action: LogEntry["action"], media: Media, change: { status?: Status; progress?: number; score?: number }, error?: unknown): LogEntry {
+    return {
+      at: Date.now(), account: logKey(account), label: providerLabel(account) + " (" + account.name + ")", action,
+      media, ...change, ok: error === undefined, ...(error === undefined ? {} : { error: String(error).replace(/^Error: /, "") }),
+    };
+  }
+  /** All accounts (main first) with their list for the current kind. */
+  function allAccounts(kind: MediaKind) {
+    const main = state.current.account;
+    return [
+      ...(main && state.current.snapshot ? [{ account: main, snapshot: state.current.snapshot }] : []),
+      ...(state.current.linked ?? []).flatMap((l) => (l.snapshots[kind] ? [{ account: l.account, snapshot: l.snapshots[kind]! }] : [])),
+    ];
+  }
+  /** Remember each AniList account's score scale (public setting), so scores convert correctly. */
+  async function loadScoreFormats() {
+    const current = state.current;
+    const fetchFormat = async (a: Account) =>
+      a.provider === "anilist" ? { ...a, scoreFormat: (await aniListScoreFormat(a.id).catch(() => undefined)) ?? a.scoreFormat } : a;
+    const account = current.account && (await fetchFormat(current.account));
+    const linked = await Promise.all((current.linked ?? []).map(async (l) => ({ ...l, account: await fetchFormat(l.account) })));
+    await update({ ...state.current, account, linked });
+  }
+  async function retryFailed() {
+    await task("Retrying failed changes", async () => {
+      const kind = state.current.mediaKind ?? "ANIME";
+      const accounts = allAccounts(kind);
+      const log = state.current.syncLog ?? [];
+      const failed = log.filter((e) => !e.ok && !e.retried && (e.media.type ?? "ANIME") === kind);
+      if (!failed.length) return;
+      const done = new Set<LogEntry>();
+      const results: LogEntry[] = [];
+      const verified = new Set<string>();
+      for (const [i, e] of failed.entries()) {
+        const target = accounts.find((a) => logKey(a.account) === e.account);
+        if (!target || !writable(target.account)) continue;
+        setBusy(`Retrying ${i + 1} / ${failed.length}`);
+        const change = { status: e.status, progress: e.progress, score: e.score };
+        try {
+          if (!verified.has(e.account)) {
+            await verifyAccount(target.account, target.snapshot);
+            verified.add(e.account);
+          }
+          if (e.action === "add") {
+            await writeTitle(target.account, target.snapshot, e.media, e.status ?? "PLANNING", e.progress);
+            if (e.score) await updateTitle(target.account, e.media, { score: e.score });
+          } else await updateTitle(target.account, e.media, change);
+          done.add(e);
+          results.push(logEntry(target.account, e.action, e.media, change));
+          const review = state.current.reviews[e.media.id];
+          if (review && !review.synced && sameAccount(target.account, state.current.account))
+            await update({ ...state.current, reviews: { ...state.current.reviews, [e.media.id]: { ...review, synced: true } } });
+        } catch (error) {
+          results.push(logEntry(target.account, e.action, e.media, change, error));
+          done.add(e);
+        }
+      }
+      await update({ ...state.current, syncLog: (state.current.syncLog ?? []).map((e) => (done.has(e) ? { ...e, retried: true } : e)) });
+      await logWrites(results);
+      const ok = results.filter((r) => r.ok).length;
+      setNotice(`Retried ${results.length}: ${ok} worked` + (results.length - ok ? `, ${results.length - ok} failed again` : ""));
+      await refresh(token);
+    });
+  }
+  async function clearLog() {
+    await update({ ...state.current, syncLog: [] });
+  }
+  async function setCopyScores(on: boolean) {
+    await update({ ...state.current, copyScores: on });
+  }
   /** Re-import every linked account for the current library kind. Failures don't stop the others. */
   async function refreshLinked() {
     const kind = state.current.mediaKind ?? "ANIME";
@@ -345,9 +423,13 @@ export function useAppState() {
     });
   }
   async function findMismatches() {
-    await task("Comparing your lists", async () => {
+    await task("Comparing your lists", () => compareLists([]));
+  }
+  async function compareLists(extra: { name: string; snapshot: Snapshot }[]) {
+    {
       const kind = state.current.mediaKind ?? "ANIME";
       await refreshLinked();
+      await loadScoreFormats();
       const main = state.current.account;
       const mainSnap = state.current.snapshot;
       if (!main || !mainSnap) return;
@@ -356,6 +438,7 @@ export function useAppState() {
         ...(state.current.linked ?? []).flatMap((l) =>
           l.snapshots[kind] ? [{ name: providerLabel(l.account), snapshot: l.snapshots[kind]! }] : [],
         ),
+        ...extra,
       ];
       const targets = [
         { account: main, snapshot: mainSnap },
@@ -366,12 +449,20 @@ export function useAppState() {
         missing: missingFor(t.snapshot, sources, kind).filter(
           (m) => !(t.account.provider === "mal" && !m.media.idMal),
         ),
+        mismatches: mismatchesFor(t, sources, kind),
       }));
       setMatchPlan(result);
       setMatchSelected(new Set(result.flatMap((r) => r.missing.map((m) => planKey(r.account, m.media.id)))));
-    });
+    }
   }
   const planKey = (account: Account, id: number) => account.provider + ":" + account.id + ":" + id;
+  const fixKey = (account: Account, m: Mismatch) => "fix:" + planKey(account, m.media.id) + ":" + m.from;
+  /** What a mismatch row would change, given the "copy scores" setting. */
+  const fixChange = (m: Mismatch) => ({
+    ...(m.diff.status ? { status: m.status } : {}),
+    ...(m.diff.progress ? { progress: m.progress } : {}),
+    ...(m.diff.score && state.current.copyScores ? { score: m.score } : {}),
+  });
   async function applyMatch() {
     const plan = matchPlan;
     if (!plan) return;
@@ -379,9 +470,13 @@ export function useAppState() {
       const kind = state.current.mediaKind ?? "ANIME";
       let added = 0, skipped = 0;
       const failed: string[] = [];
-      for (const { account, missing } of plan) {
+      let changed = 0;
+      const log: LogEntry[] = [];
+      const scores = !!state.current.copyScores;
+      for (const { account, missing, mismatches } of plan) {
         const chosen = missing.filter((m) => matchSelected.has(planKey(account, m.media.id)));
-        if (!chosen.length) continue;
+        const fixes = mismatches.filter((m) => matchSelected.has(fixKey(account, m)) && Object.keys(fixChange(m)).length);
+        if (!chosen.length && !fixes.length) continue;
         const isMain = sameAccount(account, state.current.account);
         const snapshot = isMain
           ? state.current.snapshot
@@ -389,21 +484,48 @@ export function useAppState() {
         if (!snapshot) continue;
         try {
           await verifyAccount(account, snapshot);
+          const total = chosen.length + fixes.length;
           for (const [i, m] of chosen.entries()) {
-            setBusy(`${providerLabel(account)}: ${i + 1} / ${chosen.length}`);
+            setBusy(`${providerLabel(account)}: ${i + 1} / ${total}`);
             const progress = m.status === "COMPLETED" ? (m.media.episodes ?? m.media.chapters ?? m.progress) || undefined : m.progress;
-            if (await writeTitle(account, snapshot, m.media, m.status, progress)) added++;
-            else skipped++;
+            const score = scores && m.score > 0 ? m.score : undefined;
+            try {
+              if (await writeTitle(account, snapshot, m.media, m.status, progress)) {
+                added++;
+                if (score) await updateTitle(account, m.media, { score });
+                log.push(logEntry(account, "add", m.media, { status: m.status, progress, score }));
+              } else skipped++;
+            } catch (e) {
+              log.push(logEntry(account, "add", m.media, { status: m.status, progress, score }, e));
+            }
+          }
+          for (const [i, m] of fixes.entries()) {
+            setBusy(`${providerLabel(account)}: ${chosen.length + i + 1} / ${total}`);
+            const change = fixChange(m);
+            try {
+              await updateTitle(account, m.media, change);
+              changed++;
+              log.push(logEntry(account, "update", m.media, change));
+            } catch (e) {
+              log.push(logEntry(account, "update", m.media, change, e));
+            }
           }
         } catch (e) {
           failed.push(providerLabel(account) + ": " + String(e).replace(/^Error: /, ""));
+          // The account check failed before anything was sent: log every chosen title so it can be retried.
+          const logged = new Set(log.filter((l) => l.account === logKey(account)).map((l) => l.media.id));
+          for (const m of chosen) if (!logged.has(m.media.id)) log.push(logEntry(account, "add", m.media, { status: m.status, progress: m.progress, score: scores && m.score > 0 ? m.score : undefined }, e));
+          for (const m of fixes) if (!logged.has(m.media.id)) log.push(logEntry(account, "update", m.media, fixChange(m), e));
         }
       }
+      await logWrites(log);
+      const errors = log.filter((l) => !l.ok).length;
       setMatchPlan(undefined);
       await refresh(token);
       await refreshLinked();
       setNotice(
-        `Lists matched: ${added} added` + (skipped ? ` · ${skipped} already there or not found` : "") + (failed.length ? ` · Failed: ${failed.join("; ")}` : ""),
+        `Lists matched: ${added} added · ${changed} updated` + (skipped ? ` · ${skipped} already there or not found` : "") +
+          (errors ? ` · ${errors} failed (see Sync log)` : "") + (failed.length ? ` · Failed: ${failed.join("; ")}` : ""),
       );
     });
   }
@@ -525,6 +647,35 @@ export function useAppState() {
         (a.media.startDate?.year ?? 9999) - (b.media.startDate?.year ?? 9999),
     );
   }, [local.snapshot, local.reviews]);
+  // Episodes airing this week for anime you're watching or planning (AniList's public airing schedule).
+  const [airing, setAiring] = useState<{ media: Media; episode: number; at: number }[]>([]);
+  const airingIds = useMemo(() => {
+    const snap = local.snapshot;
+    if (!snap || (local.mediaKind ?? "ANIME") !== "ANIME") return "";
+    return Object.values(snap.entries)
+      .filter((e) => ["CURRENT", "REPEATING", "PLANNING"].includes(e.status) && ["RELEASING", "NOT_YET_RELEASED"].includes(e.media.status ?? ""))
+      .map((e) => e.media.id)
+      .sort((a, b) => a - b)
+      .join(",");
+  }, [local.snapshot, local.mediaKind]);
+  useEffect(() => {
+    if (!airingIds) {
+      setAiring([]);
+      return;
+    }
+    let live = true;
+    const ids = airingIds.split(",").map(Number);
+    airingSoon(ids)
+      .then((list) => {
+        if (!live) return;
+        const byId = state.current.snapshot?.entries ?? {};
+        setAiring(list.flatMap((a) => (byId[a.mediaId] ? [{ media: byId[a.mediaId].media, episode: a.episode, at: a.airingAt * 1000 }] : [])));
+      })
+      .catch(() => live && setAiring([]));
+    return () => {
+      live = false;
+    };
+  }, [airingIds]);
   const openedAt = useRef(Date.now());
   const reviewedThisSession = useMemo(
     () => reviews.filter((r) => r.at >= openedAt.current).length,
@@ -1494,15 +1645,23 @@ export function useAppState() {
         if (mainWritable && active) {
           const checked = await loadAccountSnapshot(active, true);
           await update({ ...state.current, snapshot: checked });
+          const log: LogEntry[] = [];
           for (const [index, r] of items.entries()) {
             setBusy(`Syncing ${index + 1} of ${items.length} with ${providerName}`);
-            const addition =
-              active.provider === "mal"
-                ? await (() => {
-                    const { status, progress } = reviewWrite(r);
-                    return addMal(active, checked, r, status, progress, undefined, true);
-                  })()
-                : await syncAddition(checked, r, credentialGraph(active.credential), true);
+            let addition;
+            try {
+              addition =
+                active.provider === "mal"
+                  ? await (() => {
+                      const { status, progress } = reviewWrite(r);
+                      return addMal(active, checked, r, status, progress, undefined, true);
+                    })()
+                  : await syncAddition(checked, r, credentialGraph(active.credential), true);
+            } catch (e) {
+              log.push(logEntry(active, "add", r.media, (() => { try { return reviewWrite(r); } catch { return {}; } })(), e));
+              continue;
+            }
+            if (addition) log.push(logEntry(active, "add", r.media, reviewWrite(r)));
             if (!addition) {
               conflicts++;
               continue;
@@ -1515,6 +1674,9 @@ export function useAppState() {
             });
             added++;
           }
+          await logWrites(log);
+          const errs = log.filter((l) => !l.ok).length;
+          if (errs) failed.push(`${providerName}: ${errs} failed (see Sync log)`);
         }
         // Then every linked account that can be written to.
         for (const link of links) {
@@ -1524,15 +1686,24 @@ export function useAppState() {
             const snapshot = await loadAccountSnapshot(link.account, true, kind);
             await verifyAccount(link.account, snapshot);
             const written = { ...(link.written ?? {}) };
+            const log: LogEntry[] = [];
             for (const [index, r] of items.entries()) {
               if (written[r.media.id] || snapshot.entries[r.media.id]) continue;
               setBusy(`Syncing ${index + 1} of ${items.length} with ${label}`);
               const { status, progress } = reviewWrite(r);
-              if (await writeTitle(link.account, snapshot, r.media, status, progress)) {
-                written[r.media.id] = true;
-                sent.add(r.media.id);
+              try {
+                if (await writeTitle(link.account, snapshot, r.media, status, progress)) {
+                  written[r.media.id] = true;
+                  sent.add(r.media.id);
+                  log.push(logEntry(link.account, "add", r.media, { status, progress }));
+                }
+              } catch (e) {
+                log.push(logEntry(link.account, "add", r.media, { status, progress }, e));
               }
             }
+            await logWrites(log);
+            const errs = log.filter((l) => !l.ok).length;
+            if (errs) failed.push(`${label}: ${errs} failed (see Sync log)`);
             const current = state.current;
             await update({
               ...current,
@@ -1542,6 +1713,11 @@ export function useAppState() {
             });
           } catch (e) {
             failed.push(label + ": " + String(e).replace(/^Error: /, ""));
+            await logWrites(
+              items
+                .filter((r) => !link.written?.[r.media.id])
+                .map((r) => logEntry(link.account, "add", r.media, (() => { try { return reviewWrite(r); } catch { return {}; } })(), e)),
+            );
           }
         }
         // With an import-only main account, a title counts as synced once a linked account has it.
@@ -1648,14 +1824,48 @@ export function useAppState() {
       version: 2,
       exportedAt: new Date().toISOString(),
     };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
+    saveFile("anirecall-local.json", JSON.stringify(data, null, 2), "application/json");
+  }
+  function saveFile(name: string, text: string, type: string) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "anirecall-local.json";
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  /** Save every connected account's list for the current kind (JSON), or the main list as MyAnimeList XML. */
+  function exportLists(format: "json" | "xml") {
+    const kind = state.current.mediaKind ?? "ANIME";
+    const accounts = allAccounts(kind);
+    if (!accounts.length) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const kindName = kind === "MANGA" ? "manga" : "anime";
+    if (format === "json")
+      saveFile(`anirecall-lists-${kindName}-${day}.json`, JSON.stringify(listsToJson(kind, accounts), null, 2), "application/json");
+    else saveFile(`anirecall-${kindName}list-${day}.xml`, listToMalXml(kind, accounts[0].account.name, accounts[0].snapshot), "application/xml");
+  }
+  /** Load a list backup and compare it with your accounts in Match my lists. Nothing is written until you apply. */
+  async function restoreLists(file: File) {
+    await task("Reading list backup", async () => {
+      const kind = state.current.mediaKind ?? "ANIME";
+      const lists = parseListBackup(await file.text(), kind);
+      const extra: { name: string; snapshot: Snapshot }[] = [];
+      let unmatched = 0;
+      for (const list of lists) {
+        setBusy("Matching " + list.name);
+        const result = await toAniList(
+          list.rows.map((r) => ({ mal: r.mal, anilist: r.anilist, status: r.status, progress: r.progress, score: Math.round(r.score / 10), score100: r.score })),
+          kind,
+          undefined,
+          0,
+        );
+        unmatched += result.unmatched;
+        extra.push({ name: t("Backup") + ": " + list.name, snapshot: result.snapshot });
+      }
+      await compareLists(extra);
+      if (unmatched) setNotice(`${unmatched} titles in the backup had no match and were left out.`);
+    });
   }
   async function importHistory(file: File) {
     await task("Reading watch history", async () => {
@@ -2446,6 +2656,13 @@ export function useAppState() {
     importBackup,
     unlinkAccount,
     setLinkSync,
+    retryFailed,
+    clearLog,
+    exportLists,
+    restoreLists,
+    setCopyScores,
+    fixKey,
+    fixChange,
     makeMain,
     findMismatches,
     applyMatch,
@@ -2457,6 +2674,7 @@ export function useAppState() {
     providerLabel,
     undoSyncedRating,
     newSeasons,
+    airing,
     importHistory,
     applyHistory,
     historyMatches,

@@ -3241,3 +3241,19 @@ dialog.panel.library-dialog {
 
 .manga-shell .sync-toggle { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--t-sm); cursor: pointer; }
 .manga-shell .sync-toggle input { width: 18px; height: 18px; accent-color: var(--spot); }
+.manga-shell .sync-log { margin-top: 12px; }
+.manga-shell .sync-log summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.manga-shell .sync-log li.failed small { color: var(--spot); }
+.manga-shell .sync-log li.retried { opacity: .6; }
+.manga-shell .airing-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gutter, 10px); }
+.manga-shell .airing-day { border: 2px solid var(--ink); padding: 8px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.manga-shell .airing-day.empty-day { border-style: dashed; opacity: .55; }
+.manga-shell .airing-day h3 { margin: 0; font-size: var(--t-sm); text-transform: uppercase; letter-spacing: .04em; }
+.manga-shell .airing-item { display: flex; gap: 6px; align-items: flex-start; min-width: 0; }
+.manga-shell .airing-item img { width: 32px; height: 46px; object-fit: cover; border: 1px solid var(--ink); flex: none; }
+.manga-shell .airing-item span { display: flex; flex-direction: column; min-width: 0; }
+.manga-shell .airing-item strong { font-size: var(--t-sm); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 760px) {
+  .manga-shell .airing-days { grid-template-columns: 1fr; }
+  .manga-shell .airing-day.empty-day { display: none; }
+}

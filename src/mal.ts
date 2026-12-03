@@ -400,3 +400,31 @@ export async function unrateMal(
   if ((written.score ?? 0) !== 0)
     throw new Error("MyAnimeList did not confirm removing the score.");
 }
+
+/** Set status, progress and/or score on an existing (or new) MyAnimeList entry. Score is 0-10. */
+export async function setMalEntry(
+  account: Account,
+  media: Pick<Media, "idMal" | "type">,
+  change: { status?: Status; progress?: number; score?: number },
+  request = native,
+) {
+  const id = media.idMal;
+  if (!id) throw new Error("This title has no MyAnimeList entry.");
+  const manga = media.type === "MANGA";
+  if (change.status) {
+    const target = Object.keys(statusByMal).find(
+      (label) =>
+        statusByMal[label] === (change.status === "REPEATING" ? "CURRENT" : change.status) &&
+        !(manga ? ["watching", "plan_to_watch"] : ["reading", "plan_to_read"]).includes(label),
+    );
+    if (!target) throw new Error("This MyAnimeList status cannot be set.");
+    const written = await request<ListStatus>(account, manga ? "manga_add" : "add", { id, status: target, progress: change.progress });
+    if (written.status !== target) throw new Error("MyAnimeList did not confirm the status.");
+  }
+  if (change.score !== undefined) {
+    const written = change.score
+      ? await request<ListStatus>(account, manga ? "manga_rate" : "rate", { id, progress: change.score })
+      : await request<ListStatus>(account, manga ? "manga_unrate" : "unrate", { id });
+    if ((written.score ?? 0) !== change.score) throw new Error("MyAnimeList did not confirm the score.");
+  }
+}

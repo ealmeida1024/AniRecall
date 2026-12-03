@@ -4,7 +4,7 @@ import { statuses } from "../core";
 import type { AppCtx } from "../useAppState";
 
 export function Home({ ctx }: { ctx: AppCtx }) {
-  const { manga, statusLabel, ready, busy, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go, newSeasons, decide } = ctx;
+  const { manga, statusLabel, ready, busy, snapshot, entries, summary, pickPage, refreshButton, canDiscover, go, newSeasons, airing, decide } = ctx;
   return (
     <>
               <section className="hero">
@@ -80,6 +80,36 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                       </button>
                     </div>
                   </details>
+                </section>
+              )}
+              {ready && airing.length > 0 && (
+                <section className="panel airing-week">
+                  <h2>{t("Airing this week")}</h2>
+                  <div className="airing-days">
+                    {Array.from({ length: 7 }, (_, i) => {
+                      const day = new Date();
+                      day.setHours(0, 0, 0, 0);
+                      day.setDate(day.getDate() + i);
+                      const next = day.getTime() + 86400000;
+                      const items = airing.filter((a) => a.at >= day.getTime() && a.at < next);
+                      return (
+                        <div key={i} className={items.length ? "airing-day" : "airing-day empty-day"}>
+                          <h3>{i === 0 ? t("Today") : day.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</h3>
+                          {items.map((a) => (
+                            <div key={a.media.id + ":" + a.episode} className="airing-item">
+                              <img src={a.media.coverImage?.large} alt="" loading="lazy" />
+                              <span>
+                                <strong>{a.media.title.english || a.media.title.romaji}</strong>
+                                <small>
+                                  {t("Ep.")} {a.episode} · {new Date(a.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                                </small>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </section>
               )}
               {ready && newSeasons.length > 0 && (

@@ -512,3 +512,46 @@ export function titleMatches(name: string, media: Media) {
     return hits / wanted.length >= 0.75 && hits / Math.max(have.size, 1) >= 0.5;
   });
 }
+
+/** The score scale an AniList user picked in their settings (public, no sign-in needed). */
+export async function aniListScoreFormat(userId: number, request: Graph = graph) {
+  const d = await request<{ User?: { mediaListOptions?: { scoreFormat?: string } } }>(
+    "query($id:Int!){User(id:$id){mediaListOptions{scoreFormat}}}",
+    { id: userId },
+  );
+  return d.User?.mediaListOptions?.scoreFormat as import("./scores").ScoreFormat | undefined;
+}
+
+/** Create or change an AniList entry. `scoreRaw` is on the 0-100 base; AniList stores it on the user's scale. */
+export async function saveRemote(
+  mediaId: number,
+  change: { status?: Status; progress?: number; scoreRaw?: number },
+  request: Graph = graph,
+) {
+  const d = await request<{ SaveMediaListEntry?: { id: number; status: Status } }>(
+    "mutation($id:Int!,$status:MediaListStatus,$progress:Int,$score:Int){SaveMediaListEntry(mediaId:$id,status:$status,progress:$progress,scoreRaw:$score){id status}}",
+    { id: mediaId, status: change.status, progress: change.progress, score: change.scoreRaw },
+    true,
+  );
+  if (!d.SaveMediaListEntry?.id) throw new Error("AniList did not confirm the change.");
+  if (change.status && d.SaveMediaListEntry.status !== change.status) throw new Error("AniList did not confirm the status.");
+}
+
+export type Airing = { mediaId: number; episode: number; airingAt: number };
+/** Episodes airing in the next `days` days for the given AniList ids, soonest first. */
+export async function airingSoon(ids: number[], days = 7, request: Graph = graph): Promise<Airing[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const out: Airing[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    for (let page = 1; page <= 4; page++) {
+      const d = await request<{ Page: { pageInfo: { hasNextPage: boolean }; airingSchedules: Airing[] } }>(
+        "query($ids:[Int],$from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(mediaId_in:$ids,airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){mediaId episode airingAt}}}",
+        { ids: chunk, from: now, to: now + days * 86400, page },
+      );
+      out.push(...(d.Page?.airingSchedules ?? []));
+      if (!d.Page?.pageInfo?.hasNextPage) break;
+    }
+  }
+  return out.sort((a, b) => a.airingAt - b.airingAt);
+}

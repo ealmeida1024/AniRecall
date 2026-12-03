@@ -8,7 +8,15 @@ AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), 
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
 
-## What's new in 0.7.0
+## What's new in 0.8.0
+
+- **Match my lists fixes disagreements** in status, progress and score, not just missing titles.
+- **Scores convert to each account's scale**, including your AniList score setting (100, 10.0, 10, 5 stars, 3 smileys).
+- **Sync log** with a Retry button for anything that failed.
+- **List backups** as JSON or MyAnimeList XML, restored through Match my lists.
+- **Airing this week** calendar on Home, and auto-updates on Mac.
+
+### 0.7.0
 
 - **Linked accounts**: connect AniList, MyAnimeList, Kitsu and Simkl at the same time. Synced changes go to every account that can be written to, and Discovery skips anything on any of your lists.
 - **Match my lists**: see what each account is missing compared to the others, and copy it over with one click.

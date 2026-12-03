@@ -4,7 +4,7 @@ import { statusName, ep } from "../shared";
 import type { AppCtx } from "../useAppState";
 
 export function PendingSync({ ctx }: { ctx: AppCtx }) {
-  const { local, manga, progressUnit, statusLabel, ready, busy, token, setConfirm, providerName, queue } = ctx;
+  const { local, manga, progressUnit, statusLabel, ready, busy, token, setConfirm, providerName, queue, retryFailed } = ctx;
   return (
     <>
               <section className="panel">
@@ -43,6 +43,18 @@ export function PendingSync({ ctx }: { ctx: AppCtx }) {
                   {t("Review confirmation")}
                 </button>
               </section>
+              {(local.syncLog ?? []).some((e) => !e.ok && !e.retried) && (
+                <section className="panel">
+                  <p role="status">
+                    {t("Some changes didn't reach your accounts.")} ({(local.syncLog ?? []).filter((e) => !e.ok && !e.retried).length})
+                  </p>
+                  <div className="actions">
+                    <button className="primary" disabled={!!busy} onClick={() => void retryFailed()}>
+                      {t("Retry failed")}
+                    </button>
+                  </div>
+                </section>
+              )}
               <section className="panel">
                 <h2>{t("Sync log")}</h2>
                 {local.audit.length === 0 && (
