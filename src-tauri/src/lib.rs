@@ -204,6 +204,62 @@ async fn provider_json(
     Ok(json!({"status":status,"body":body}))
 }
 
+/// "Describe it" with the user's own AI key. The key never leaves the credential store except
+/// in the request to the provider the user picked; only these three hosts are reachable.
+#[tauri::command]
+async fn ai_request(
+    client: State<'_, reqwest::Client>,
+    provider: String,
+    model: String,
+    body: Value,
+) -> Result<Value, String> {
+    if model.is_empty() || !model.chars().all(|c| c.is_ascii_alphanumeric() || "-._:".contains(c)) {
+        return Err("Invalid model name.".into());
+    }
+    let key = crate::credential(Some(&format!("ai:{provider}")))?
+        .get_password()
+        .map_err(|_| "Add your AI key first.".to_string())?;
+    let request = match provider.as_str() {
+        "anthropic" => client
+            .post("https://api.anthropic.com/v1/messages")
+            .header("x-api-key", key)
+            .header("anthropic-version", "2023-06-01")
+            .header("anthropic-beta", "server-side-fallback-2026-07-01"),
+        "openai" => client.post("https://api.openai.com/v1/chat/completions").bearer_auth(key),
+        "gemini" => client
+            .post(format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
+            .header("x-goog-api-key", key),
+        _ => return Err("Unknown AI provider.".into()),
+    };
+    let response = request.json(&body).send().await.map_err(error)?;
+    let status = response.status().as_u16();
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    Ok(json!({"status":status,"body":body}))
+}
+
+/// The models the saved key can use, as {id, name}, newest first where the provider says so.
+#[tauri::command]
+async fn ai_models(client: State<'_, reqwest::Client>, provider: String) -> Result<Value, String> {
+    let key = crate::credential(Some(&format!("ai:{provider}")))?
+        .get_password()
+        .map_err(|_| "Add your AI key first.".to_string())?;
+    let request = match provider.as_str() {
+        "anthropic" => client
+            .get("https://api.anthropic.com/v1/models?limit=100")
+            .header("x-api-key", key)
+            .header("anthropic-version", "2023-06-01"),
+        "openai" => client.get("https://api.openai.com/v1/models").bearer_auth(key),
+        "gemini" => client
+            .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")
+            .header("x-goog-api-key", key),
+        _ => return Err("Unknown AI provider.".into()),
+    };
+    let response = request.send().await.map_err(error)?;
+    let status = response.status().as_u16();
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    Ok(json!({"status":status,"body":body}))
+}
+
 #[tauri::command]
 fn store_token(token: Option<String>, key: Option<String>) -> Result<(), String> {
     let entry = credential(key.as_deref())?;
@@ -391,6 +447,8 @@ pub fn run() {
             save_local,
             save_reviews,
             store_token,
+            ai_request,
+            ai_models,
             has_token,
             graphql,
             provider_json,

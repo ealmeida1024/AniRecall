@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (2026-12-09)
+
+- **Describe It.** Describe a show or manga you half remember ("elf mage on a long journey after the hero's party won") and AniRecall finds the closest matches. It's in the top menu.
+- **Searches about 14,000 anime and 20,000 manga on your device.** The titles come with the app, so results show up in moments. AniRecall then looks further on AniList using matching tags (never your words).
+- **Your own AI (optional).** Add a Claude, Gemini or OpenAI key in Describe It for vague or long descriptions; it usually gives more accurate results. After you save the key, pick a model from the list. The key stays in your system's credential store.
+- **What's new.** After an update, AniRecall shows what changed, like this.
+- Fixed: on phones, the top bar (with the theme selector) sat under the system status bar.
+
 ## 0.8.0 (2026-12-03)
 
 - **Match my lists fixes disagreements.** Titles on two accounts with a different status, progress or score are listed under "Different on...", showing what changes. You pick which way each one goes.

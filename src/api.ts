@@ -555,3 +555,21 @@ export async function airingSoon(ids: number[], days = 7, request: Graph = graph
   }
   return out.sort((a, b) => a.airingAt - b.airingAt);
 }
+
+/** One page (50) of the most popular titles, with summaries and tags, for the on-device search index. */
+export async function catalogPage(page: number, kind: MediaKind = "ANIME") {
+  const d = await graph<{ Page: { pageInfo: { hasNextPage: boolean }; media: Media[] } }>(
+    `query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:${kind},isAdult:false,sort:POPULARITY_DESC){${media}}}}`,
+    { page },
+  );
+  return { items: d.Page?.media ?? [], next: !!d.Page?.pageInfo?.hasNextPage };
+}
+
+/** The most popular titles that have all of these AniList tags, for Describe It beyond the shipped index. */
+export async function taggedTitles(tags: string[], kind: MediaKind = "ANIME") {
+  const d = await graph<{ Page: { media: Media[] } }>(
+    `query($tags:[String]){Page(perPage:50){media(type:${kind},isAdult:false,tag_in:$tags,sort:POPULARITY_DESC){${media}}}}`,
+    { tags },
+  );
+  return d.Page?.media ?? [];
+}

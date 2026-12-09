@@ -13,7 +13,26 @@ permissions:
   contents: read
 
 jobs:
+  # The Describe It search index (about 40,000 titles from AniList) is built once and shared,
+  # so the platform builds don't each spend 45 minutes on AniList's rate limit.
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tools/fetch-model.cjs && node tools/build-index.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semantic-index
+          path: public/semantic
+          if-no-files-found: error
+
   desktop:
+    needs: index
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - if: runner.os == 'macOS'
@@ -53,6 +72,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev libfuse2
       - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: semantic-index
+          path: public/semantic
       - run: npm test
       - name: Build (signed for updates when the key secret exists)
         shell: bash
@@ -75,12 +98,13 @@ jobs:
           if-no-files-found: error
 
   android:
+    needs: index
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - uses: actions/setup-java@v4
         with:
@@ -94,6 +118,10 @@ jobs:
           targets: aarch64-linux-android
       - run: echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: semantic-index
+          path: public/semantic
       - run: npm run tauri -- android init --ci --skip-targets-install
       - run: npm run tauri -- icon app-icon.png
       - name: Build the APK (signed release when the keystore secrets exist)

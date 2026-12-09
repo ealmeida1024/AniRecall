@@ -24,3 +24,6 @@ CLAUDE.md
 docs/
 tools/qa/legacy/
 tools/qa/README.md
+public/models/
+public/ort/
+public/semantic/

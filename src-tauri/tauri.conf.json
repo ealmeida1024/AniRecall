@@ -1,6 +1,6 @@
 {
   "productName": "AniRecall",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "identifier": "com.anirecall.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; worker-src 'self'; img-src 'self' https://s4.anilist.co https://s3.anilist.co https://img.anili.st https://cdn.myanimelist.net; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' https://s4.anilist.co https://s3.anilist.co https://img.anili.st https://cdn.myanimelist.net; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
       "capabilities": [
         {
           "identifier": "main",

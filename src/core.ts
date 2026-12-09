@@ -222,6 +222,8 @@ export type Local = {
   genrePriorities?: string[];
   hideRecaps?: boolean;
   blacklist?: Record<number, { media: Media; ids: number[] }>;
+  /** Describe it: use the person's own AI key instead of (or as well as) on-device search. */
+  describeAi?: { provider: "anthropic" | "gemini" | "openai"; model: string; on: boolean };
   /** Match my lists also copies scores, converted to each account's scale. */
   copyScores?: boolean;
   /** Recent writes to accounts, newest first, so failures can be seen and retried. */

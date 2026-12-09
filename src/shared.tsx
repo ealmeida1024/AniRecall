@@ -1,6 +1,6 @@
 import { t } from "./i18n";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
-import { CalendarHeart, Aperture, ArrowRight, Ban, BookmarkPlus, CircleMinus, Play, Square, UserCircle, Archive, BarChart3, Calendar, Check, Compass, Grid2X2, House, Layers, Heart, Settings2, Search, Sparkles, Trophy, Zap } from "lucide-react";
+import { MessageSquareText, CalendarHeart, Aperture, ArrowRight, Ban, BookmarkPlus, CircleMinus, Play, Square, UserCircle, Archive, BarChart3, Calendar, Check, Compass, Grid2X2, House, Layers, Heart, Settings2, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { discoveryFormats, type DiscoveryFormat, type Media, type Status } from "./core";
 import { getTitlePreference } from "./core";
@@ -19,6 +19,7 @@ export const nav = [
   ["franchise", "Franchise Recovery", Layers],
   ["grid", "Grid Discovery", Grid2X2],
   ["lookup", "Catalogue Search", Search],
+  ["describe", "Describe It", MessageSquareText],
   ["season", "Season Explorer", Calendar],
   ["memory", "Memory Challenge", Sparkles],
   ["speed", "Speed Run", Zap],

@@ -1535,7 +1535,7 @@ body {
     z-index: 4;
     flex: none;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: stretch;
     padding: 4px 6px max(4px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
@@ -2489,6 +2489,9 @@ dialog.panel.library-dialog {
   gap: 6px;
   min-height: 52px;
   padding-block: 7px;
+  padding-top: calc(7px + env(safe-area-inset-top, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
   background: var(--bar);
   border-bottom: var(--frame) solid var(--ink-line);
 }
@@ -3132,6 +3135,12 @@ dialog.panel.library-dialog {
 }
 .manga-shell .badge.airing { background: var(--spot); color: var(--spot-ink); border-color: var(--spot); }
 
+/* What's new after an update */
+.manga-shell .whats-new-dialog { max-width: 560px; }
+.manga-shell .whats-new-dialog ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.manga-shell .whats-new-dialog > button { display: block; margin: 18px 0 0 auto; }
+.manga-shell .whats-new-dialog li { line-height: 1.45; }
+
 /* Keyboard shortcuts dialog */
 .manga-shell .shortcuts-dialog section + section { margin-top: 14px; }
 .manga-shell .shortcuts-dialog h3 { font-size: var(--t-md); margin: 0 0 6px; }
@@ -3257,3 +3266,22 @@ dialog.panel.library-dialog {
   .manga-shell .airing-days { grid-template-columns: 1fr; }
   .manga-shell .airing-day.empty-day { display: none; }
 }
+/* Describe it */
+.manga-shell .describe-form textarea { width: 100%; min-height: 88px; resize: vertical; padding: 10px; border: 2px solid var(--ink); background: var(--paper, transparent); color: inherit; font: inherit; }
+.manga-shell .describe-form textarea:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.manga-shell .describe-form .actions { flex-wrap: wrap; align-items: center; }
+.manga-shell .describe-results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--gutter, 10px); }
+.manga-shell .describe-results li { display: flex; gap: 10px; border: 2px solid var(--ink); padding: 8px; min-width: 0; }
+.manga-shell .describe-results .cover-button { padding: 0; border: 0; background: none; flex: none; cursor: pointer; min-height: 0; }
+.manga-shell .describe-results img { width: 64px; height: 92px; object-fit: cover; border: 1px solid var(--ink); display: block; }
+.manga-shell .describe-results li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.manga-shell .describe-results strong { line-height: 1.2; }
+.manga-shell .describe-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.manga-shell .describe-actions button { min-height: 32px; padding: 0 10px; font-size: var(--t-sm); }
+.manga-shell .describe-ai summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.manga-shell .describe-ai input { width: 100%; }
+@media (max-width: 760px) {
+  .manga-shell .describe-results { grid-template-columns: 1fr; }
+  .manga-shell .describe-actions button { min-height: 44px; }
+}
+.manga-shell .describe-page .actions .text-button { min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; font-style: italic; }

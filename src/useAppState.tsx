@@ -2360,7 +2360,7 @@ export function useAppState() {
     )
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10);
-  const primaryPages: Page[] = ["home", "smart", "taste", "grid", "sync"];
+  const primaryPages: Page[] = ["home", "smart", "taste", "grid", "describe", "sync"];
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true,
   );
@@ -2411,8 +2411,9 @@ export function useAppState() {
                 smart: "Discover",
                 taste: "Taste",
                 grid: "Grid",
+                describe: "Describe",
                 sync: "Sync",
-              }[key as "smart" | "taste" | "grid" | "sync"] ?? label)
+              }[key as "smart" | "taste" | "grid" | "describe" | "sync"] ?? label)
             : label)}
         </span>
         {key === "sync" && queue.length > 0 && <b>{queue.length}</b>}
