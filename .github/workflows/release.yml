@@ -171,6 +171,8 @@ jobs:
         run: |
           find release -mindepth 2 -type f -exec mv -n {} release/ \;
           find release -mindepth 1 -type d -empty -delete
+          # The title index is built into the apps; keep it out of the downloads.
+          rm -f release/anime.* release/manga.* release/tags.*
           # Plain names: AniRecall_<Platform>_<version>.<ext>
           v=$(node -p "require('./package.json').version")
           cd release
