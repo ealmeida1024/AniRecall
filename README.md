@@ -8,7 +8,15 @@ AniRecall is a free, open-source desktop app for [AniList](https://anilist.co), 
 
 It's unofficial and has no server: your library, reviews and ratings stay on your computer.
 
-## What's new in 0.8.0
+## What's new in 0.9.0
+
+- **Describe It**: describe a show or manga you half remember ("elf mage on a long journey after the hero's party won") and AniRecall finds the closest matches. It's in the top menu.
+- **Searches about 14,000 anime and 20,000 manga on your device**, then looks further on AniList using matching tags (never your words).
+- **Your own AI (optional)**: add a Claude, Gemini or OpenAI key for vague or long descriptions, then pick a model from the list. The key stays in your system's credential store.
+- **What's new** screen after each update.
+- Fixed: on phones, the top bar sat under the system status bar.
+
+### 0.8.0
 
 - **Match my lists fixes disagreements** in status, progress and score, not just missing titles.
 - **Scores convert to each account's scale**, including your AniList score setting (100, 10.0, 10, 5 stars, 3 smileys).
@@ -47,6 +55,7 @@ It's unofficial and has no server: your library, reviews and ratings stay on you
 
 ## What it does
 
+- **Describe It** finds a title from a description of what you remember, on your device, with an optional AI of your own.
 - **Smart Discovery** suggests titles you probably saw, based on your list, and explains why each one appeared.
 - **Based on Your Taste** ranks suggestions by your scores, genres, tags and the seasons you watched most.
 - **Franchise Recovery** finds sequels, films, OVAs and spin-offs of series already on your list, without assuming you saw the whole franchise.
